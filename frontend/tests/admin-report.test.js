@@ -17,6 +17,14 @@ describe('private dashboard measures', () => {
     expect(summary.clientErrors).toBe(40)
     expect(summary.serverErrors).toBe(24)
   })
+  it('counts app waitlist taps by platform and leaves labeled tests out', () => {
+    const report = { reports: [{ day: '2026-11-18', feedback: [], counters: [
+      { event: 'app_waitlist', method: 'android', count: 3 }, { event: 'app_waitlist', method: 'ios', count: 2 },
+      { event: 'app_waitlist', method: 'android', medium: 'qa', count: 9 },
+    ] }] }
+    expect(summarizeReport(report).waitlist).toEqual({ android: 3, ios: 2 })
+    expect(summarizeReport({ reports: [] }).waitlist).toEqual({})
+  })
   it('separates page paths from landings, omits labeled tests and never derives failed games', () => {
     const report = { reports: [{ day: '2026-09-24', counters: [
       { event: 'visit', landing: '/guide/', count: 3 },

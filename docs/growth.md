@@ -86,6 +86,7 @@ Comprobación real en `juegoimpostor.app`: cero eventos y almacenamiento opciona
 | `share_invite` | Navegador | Acción de compartir/copiar o abrir WhatsApp. No prueba recepción ni entrada. |
 | `join_attempt`, `join_failed` | Navegador | Intentos y errores de entrada. Los errores pueden repetirse al reintentar. |
 | `lobby_left` | Navegador | Salida mediante el botón de la sala; no incluye cierres de pestaña o pérdida de red. |
+| `app_waitlist` | Navegador, con consentimiento | Toque en «La quiero en Android / iPhone» de la portada (`method`: `android` o `ios`). Es una prueba de interés: no existe app ni se recoge correo, y la respuesta lo dice. Comparar con visitas consentidas, no con partidas. |
 
 La procedencia de una sala y sus partidas es la del creador, capturada al crearla solo si ha aceptado. Sin aceptación válida se usa `source=unattributed`; no confundirlo con tráfico directo. La retirada del creador elimina la atribución para los eventos futuros de esa sala, también al reconectar. No reconstruimos la atribución de salas creadas sin consentimiento si se acepta después. La de una entrada confirmada es la del invitado. No se copian las UTM del anfitrión a los enlaces de invitación: estos usan `medium=invite` y `source=whatsapp`, `qr`, `copy` o `share`. Se conserva si alguien llegó invitado durante esa atribución para contar salas creadas después por invitados. No identifica a esa persona entre dispositivos ni días.
 

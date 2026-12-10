@@ -44,6 +44,22 @@ describe('one-phone dealing', () => {
     expect(pool).toContain(dealRound(words, { playerCount: 3, categories: ['animales'], used: pool }).word)
   })
 
+  it('deals custom words without a hint, alone or mixed with the categories', () => {
+    const custom = ['  Pizza   con piña ', 'pizza con piña', 'x', 'El profe']
+    for (let i = 0; i < 30; i++) {
+      const round = dealRound(words, { playerCount: 3, categories: ['animales'], custom, customOnly: true })
+      expect(['Pizza con piña', 'El profe']).toContain(round.word)
+      expect(round.hint).toBeNull()
+    }
+    // Mixed: custom words join the end of the category pool.
+    const mixed = { playerCount: 3, categories: ['animales'], custom: ['El profe'] }
+    expect(dealRound(words, mixed, () => 0.999).word).toBe('El profe')
+    const categoryOf = word => words.find(item => item.word === word)?.category
+    expect(categoryOf(dealRound(words, mixed, () => 0).word)).toBe('animales')
+    // No valid custom word: "only mine" falls back to the categories.
+    expect(categoryOf(dealRound(words, { playerCount: 3, categories: ['animales'], custom: ['x'], customOnly: true }).word)).toBe('animales')
+  })
+
   it('fills blank names with numbered players', () => {
     expect(playerNames(['Ana', '  ', 'Bruno', 'Sobra'], 3)).toEqual(['Ana', 'Jugador 2', 'Bruno'])
   })

@@ -27,10 +27,12 @@ export function FeedbackProvider({ children }) {
     setExitContext(null)
     track('feedback_opened', details)
   }, [context])
+  // A rating is one tap: it is sent as it is, and the form stays optional for whoever wants to add more.
+  const rate = useCallback(rating => submitFeedback({ id: crypto.randomUUID(), kind: 'rating', rating, topic: '', comment: '', email: '', context: cleanContext({ ...context, version: APP_VERSION }) }), [context])
   const offerExitSurvey = useCallback(snapshot => {
     if (claimPrompt('exit')) setExitContext(cleanContext(snapshot))
   }, [])
-  return <FeedbackContext.Provider value={{ setContext, open, offerExitSurvey }}>
+  return <FeedbackContext.Provider value={{ setContext, open, rate, offerExitSurvey }}>
     {children}
     {exitContext && <aside className="exit-survey" aria-label="Pregunta opcional">
       <p>Has salido antes de jugar. ¿Nos cuentas por qué?</p>
@@ -57,20 +59,35 @@ export function FeedbackProvider({ children }) {
   </FeedbackContext.Provider>
 }
 
-export function PostGameRating({ gameId }) {
+// A quiet reminder that the opinions button exists; it never opens anything by itself.
+export function FeedbackHint() {
   const { open } = useFeedback()
-  const [visible, setVisible] = useState(false)
+  return <p className="feedback-hint">¿Falta una palabra o tienes una idea? Hay un botón de opiniones al pie de cada pantalla: <button className="text-button" onClick={() => open('idea')}>escríbenos</button>. Leemos todas; de una salió poder elegir cuántos impostores hay.</p>
+}
+
+export function PostGameRating({ gameId }) {
+  const { open, rate } = useFeedback()
+  const [stage, setStage] = useState('checking')
   const checked = useRef(false)
   useEffect(() => {
     if (checked.current) return
     checked.current = true
-    if (claimPrompt('rating')) { setVisible(true); track('rating_prompt_shown', { gameId, phase: 'results' }) }
+    if (claimPrompt('rating')) { setStage('ask'); track('rating_prompt_shown', { gameId, phase: 'results' }) }
+    else setStage('hint')
   }, [gameId])
-  if (!visible) return null
+  if (stage === 'hint') return <FeedbackHint/>
+  if (stage === 'sent') return <section className="postgame-rating" role="status">
+    <p>¡Gracias! Valoración enviada.</p>
+    <button className="text-button" onClick={() => { setStage('done'); open('idea') }}>Contar algo más</button>
+  </section>
+  if (!['ask', 'sending'].includes(stage)) return null
+  // If the one-tap send fails, the form keeps the choice and lets the player retry.
+  const send = value => { setStage('sending'); rate(value).then(() => setStage('sent'), () => { setStage('done'); open('rating', value) }) }
   return <section className="postgame-rating" aria-label="Valora la partida">
     <p>¿Qué tal esta partida?</p>
-    <div>{ratings.map(([value, label]) => <button key={value} className="btn btn--ghost btn--sm" onClick={() => { setVisible(false); open('rating', value) }}>{label}</button>)}</div>
-    <button className="text-button" onClick={() => setVisible(false)}>Ahora no</button>
+    <div>{ratings.map(([value, label]) => <button key={value} className="btn btn--ghost btn--sm" disabled={stage === 'sending'} onClick={() => send(value)}>{label}</button>)}</div>
+    <p className="helper-text">Un toque y listo: se envía la valoración con el contexto de la partida, sin nombres. <a href="/privacidad/#opiniones" target="_blank" rel="noreferrer">Privacidad</a></p>
+    <button className="text-button" onClick={() => setStage('done')}>Ahora no</button>
   </section>
 }
 

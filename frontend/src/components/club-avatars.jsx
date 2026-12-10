@@ -11,7 +11,8 @@ const RED = '#FF4766'
 const GOLD = '#FFCF26'
 const TEAR = '#6FB6FF'
 // One flat backdrop per character, spread so neighbours in the picker grid never match.
-const BACKGROUNDS = ['#7FE3C4', '#FF9DB0', '#8EC5FF', '#FFD95E', '#C4B5FF', '#FFB27A', '#FF9DB0', '#8EC5FF', '#FFD95E', '#7FE3C4', '#C4B5FF', '#FFB27A']
+const BACKGROUNDS = ['#7FE3C4', '#FF9DB0', '#8EC5FF', '#FFD95E', '#C4B5FF', '#FFB27A', '#FF9DB0', '#8EC5FF', '#FFD95E', '#7FE3C4', '#C4B5FF', '#FFB27A',
+  '#7FE3C4', '#8EC5FF', '#FF9DB0', '#FFD95E', '#FFB27A', '#C4B5FF', '#7FE3C4', '#FF9DB0']
 export const CLUB_CHARACTERS = AVATAR_NAMES
 
 const f = n => +n.toFixed(1)
@@ -198,6 +199,99 @@ function Portrait({ kind, look }) {
         <path d={blob(60, 141, 9, 8)} fill="#A0693F"/><path d={blob(100, 141, 9, 8)} fill="#A0693F"/>
         <Sparkle x={136} y={36} r={7}/>
       </>
+    case 12: // reno: tangled in the lights, not amused
+      return <>
+        <path d="M58 64Q50 40 36 30M51 46 37 50M56 54 45 44M102 64Q110 40 124 30M109 46 123 50M104 54 115 44" strokeWidth="6"/>
+        <path d="M30 40Q80 66 130 40" strokeWidth="3"/>
+        <g strokeWidth="3"><circle cx="46" cy="47" r="6" fill={GOLD}/><circle cx="68" cy="54" r="6" fill={RED}/><circle cx="92" cy="54" r="6" fill={TEAR}/><circle cx="114" cy="47" r="6" fill="#62D47F"/></g>
+        <path d="M40 84Q20 74 18 92Q26 104 42 98Z" fill="#B8743C"/><path d="M120 84Q140 74 142 92Q134 104 118 98Z" fill="#B8743C"/>
+        <path d={blob(80, 102, 44, 42)} fill="#B8743C"/>
+        <Eye x={62} y={92} r={11} dx={3 * look} dy={3} pupil={4.5}/><Eye x={98} y={92} r={11} dx={3 * look} dy={3} pupil={4.5}/>
+        <path d="M50 91Q50 80 62 80Q74 80 74 91Z" fill="#B8743C"/><path d="M86 91Q86 80 98 80Q110 80 110 91Z" fill="#B8743C"/>
+        <path d={blob(80, 122, 26, 17)} fill="#F3D2A2"/>
+        <path d={blob(80, 114, 13, 11)} fill={RED}/><circle cx="76" cy="110" r="3.5" fill={WHITE} stroke="none"/>
+        <path d="M70 132H90"/>
+      </>
+    case 13: // muñeco de nieve: December in the southern summer
+      return <>
+        <path d={blob(80, 152, 56, 12)} fill={TEAR}/>
+        <path d={blob(80, 100, 46, 44)} fill={WHITE}/>
+        <path d="M54 58V32Q80 24 106 32V58Z" fill={INK}/><path d="M54 50Q80 44 106 50" stroke={RED} strokeWidth="7"/>
+        <path d="M40 60Q80 50 120 60" strokeWidth="8"/>
+        <path d="M54 82 70 78M106 82 90 78"/>
+        <circle cx="64" cy="93" r="5.5" fill={INK} stroke="none"/><circle cx="96" cy="93" r="5.5" fill={INK} stroke="none"/>
+        <path d="M78 100 114 108 78 114Z" fill="#FF8A3D"/>
+        <path d="M60 128Q66 121 72 128Q78 135 84 128Q90 121 96 128"/>
+        <Drop x={126} y={96} s={1.2}/><Drop x={36} y={112}/><Drop x={52} y={140} s={.8}/>
+      </>
+    case 14: // pingüino: wearing the hat, extremely pleased about it
+      return <>
+        <path d={blob(80, 102, 48, 45)} fill="#3A3157"/>
+        <path d="M48 106Q46 80 64 80Q74 80 80 90Q86 80 96 80Q114 80 112 106Q110 136 80 138Q50 136 48 106Z" fill={WHITE} stroke="none"/>
+        <path d="M55 102Q64 92 73 102M87 102Q96 92 105 102"/>
+        <path d="M71 110H89L80 123Z" fill={GOLD}/>
+        <Blush x={56} y={116}/><Blush x={104} y={116}/>
+        <path d="M38 66Q56 22 94 26Q126 30 140 76Q120 56 102 62Q70 54 38 66Z" fill={RED}/>
+        <path d="M36 68Q78 50 112 64" strokeWidth="17"/><path d="M36 68Q78 50 112 64" stroke={WHITE} strokeWidth="9"/>
+        <path d={fluff(138, 80, 9, 8, 3)} fill={WHITE}/>
+        <Sparkle x={26} y={32} r={7}/>
+      </>
+    case 15: // galleta: someone already took a bite
+      return <>
+        <path d={blob(80, 98, 52, 48)} fill="#C8813F"/>
+        <path d="M104 40Q98 56 112 62Q110 78 128 76Q134 88 152 82V24Z" fill={BACKGROUNDS[15]}/>
+        <path d="M40 76Q50 67 60 76Q70 85 80 76Q88 69 96 74" stroke={WHITE}/>
+        <path d="M50 88 66 83M108 90 94 85"/>
+        <Eye x={62} y={100} r={12} dx={look} dy={-2} pupil={3}/><Eye x={98} y={100} r={12} dx={look} dy={-2} pupil={3}/>
+        <path d={blob(80, 126, 9, 11)} fill={INK}/>
+        <Blush x={44} y={118}/><Blush x={116} y={118}/>
+        <g fill="#C8813F" strokeWidth="3"><circle cx="130" cy="56" r="4"/><circle cx="141" cy="68" r="3"/></g>
+      </>
+    case 16: // árbol: knows it looks good
+      return <>
+        <path d="M80 26 108 62H96L122 98H106L136 140H24L54 98H38L64 62H52Z" fill="#3FBF7F"/>
+        <path d="M80 6l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1Z" fill={GOLD} strokeWidth="3.5"/>
+        <g strokeWidth="3"><circle cx="72" cy="66" r="5" fill={RED}/><circle cx="94" cy="84" r="5" fill={TEAR}/><circle cx="46" cy="126" r="5" fill={GOLD}/><circle cx="116" cy="124" r="5" fill={RED}/></g>
+        <path d="M57 104H79Q77 115 68 115Q59 115 57 104Z" fill={WHITE}/><circle cx={68 + look * 4} cy="108" r="3.5" fill={INK} stroke="none"/>
+        <path d="M83 104H105Q103 115 94 115Q85 115 83 104Z" fill={WHITE}/><circle cx={94 + look * 4} cy="108" r="3.5" fill={INK} stroke="none"/>
+        <path d="M56 97Q66 93 78 98M84 93Q95 85 106 91"/>
+        <path d="M70 126Q84 132 96 120M93 117l4 6"/>
+      </>
+    case 17: // regalo: has been shaken one time too many
+      return <>
+        <path d="M16 96l-8-4M16 112l-9 3M144 96l8-4M144 112l9 3" strokeWidth="3.5"/>
+        <path d="M34 76H126V146H34Z" fill={RED}/>
+        <path d="M72 76H88V146H72Z" fill={GOLD} stroke="none"/>
+        <path d="M26 58H134V80H26Z" fill="#FF8FB0"/>
+        <path d="M72 59H88V79H72Z" fill={GOLD} stroke="none"/>
+        <path d="M80 58Q52 22 40 40Q36 58 80 58Z" fill={GOLD}/><path d="M80 58Q108 22 120 40Q124 58 80 58Z" fill={GOLD}/>
+        <Eye x={54} y={106} r={12} dx={look} dy={-1} pupil={3}/><Eye x={106} y={106} r={12} dx={look} dy={-1} pupil={3}/>
+        <path d="M44 90 60 86M116 90 100 86"/>
+        <path d="M66 130Q73 124 80 130Q87 136 94 130"/>
+      </>
+    case 18: // estrella: thrilled to be on top of the tree
+      return <>
+        <path d="M80 28 96.5 64.5 136 69 107 96 115 135 80 115.5 45 135 53 96 24 69 63.5 64.5Z" fill={GOLD}/>
+        <path d="M62 86Q69 78 76 86M84 86Q91 78 98 86"/>
+        <path d="M68 96Q80 97 92 96Q90 111 80 111Q70 111 68 96Z" fill={RED}/><path d="M73 106Q80 101 87 106Q84 110 80 110Q76 110 73 106Z" fill={PINK} stroke="none"/>
+        <Blush x={56} y={98}/><Blush x={104} y={98}/>
+        <Sparkle x={136} y={36} r={8}/><Sparkle x={26} y={124} r={6}/><Sparkle x={130} y={128} r={5}/>
+      </>
+    case 19: // oso polar: scarf on, tongue out, zero thoughts
+      return <>
+        <path d={blob(42, 54, 16)} fill={WHITE}/><path d={blob(118, 54, 16)} fill={WHITE}/>
+        <circle cx="43" cy="55" r="7" fill="#C9D8F0" stroke="none"/><circle cx="117" cy="55" r="7" fill="#C9D8F0" stroke="none"/>
+        <path d={blob(80, 98, 53, 46)} fill={WHITE}/>
+        <circle cx="66" cy="86" r="4.5" fill={INK} stroke="none"/><circle cx="94" cy="86" r="4.5" fill={INK} stroke="none"/>
+        <path d={blob(80, 108, 23, 16)} fill="#E8EFFA"/>
+        <path d="M75 114Q74 129 81 129Q88 129 87 114Z" fill={PINK}/>
+        <path d="M71 99Q80 94 89 99Q87 106 80 106Q73 106 71 99Z" fill={INK}/>
+        <path d="M80 106V111M69 112Q75 118 80 112Q85 118 91 112"/>
+        <Blush x={46} y={102}/><Blush x={114} y={102}/>
+        <path d="M30 134Q80 152 130 134L132 154Q80 172 28 154Z" fill={RED}/>
+        <path d="M56 143 53 160M80 147V165M104 143 107 160" stroke={WHITE} strokeWidth="4"/>
+        <Sparkle x={134} y={30} r={6}/>
+      </>
     default: // ratón: sweating bullets
       return <>
         <path d={blob(40, 54, 27)} fill="#C3BED6"/><path d={blob(120, 54, 27)} fill="#C3BED6"/>
@@ -214,10 +308,11 @@ function Portrait({ kind, look }) {
   }
 }
 
-export function ClubAvatar({ name = '', size = 72, speaking = false, eliminated = false, showCrown = false, character }) {
+// `preview` draws a character regardless of whether its edition is open (locked picker tiles).
+export function ClubAvatar({ name = '', size = 72, speaking = false, eliminated = false, showCrown = false, character, preview }) {
   const id = useId().replaceAll(':', '')
   const seed = portraitSeed(name)
-  const kind = avatarIndex(name, character)
+  const kind = preview ?? avatarIndex(name, character)
   return <span className={`club-avatar ${speaking ? 'is-speaking' : ''} ${eliminated ? 'is-eliminated' : ''}`} data-avatar={CLUB_CHARACTERS[kind]} style={{width:size, height:size}} aria-hidden="true">
     <svg viewBox="0 0 160 160" width={size} height={size} className="portrait-illustration" focusable="false">
       <defs><clipPath id={`portrait-${id}`}><path d={RIM}/></clipPath></defs>

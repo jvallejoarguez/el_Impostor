@@ -59,10 +59,7 @@ function LobbyScreen({ room, myId, amOwner, onReady, onUpdateRules, onCustomWord
           {Array.from({length:missing}, (_, i) => <button type="button" className="room-empty-seat" key={`seat-${i}`} onClick={invite} aria-label="Invitar a un jugador"><span aria-hidden="true">＋</span><small>Invitar</small></button>)}
         </div>
         <div className="room-social"><button type="button" onClick={invite} className="room-invite">＋ Invitar / QR</button><a className="text-button" href={getWhatsAppShareUrl(getInviteText(connected.length), getInviteUrl(room.code, 'whatsapp'))} target="_blank" rel="noreferrer" onClick={() => track('share_invite', { method: 'whatsapp', phase: 'lobby' })}>WhatsApp ↗</a></div>
-        <div className="room-streamer">
-          <span><strong>Modo streamer</strong><small>Oculta el código y tu palabra en pantalla</small></span>
-          <button type="button" className="room-switch" role="switch" aria-checked={streamer} aria-label="Modo streamer" onClick={() => setStreamerMode(!streamer)}><span/></button>
-        </div>
+        <StreamerSwitch/>
         <p className="room-feedback" role="status">{feedback}</p>
       </section>
       <section className="room-settings" aria-labelledby="settings-title">
@@ -92,8 +89,8 @@ function LobbyScreen({ room, myId, amOwner, onReady, onUpdateRules, onCustomWord
 }
 
 const CUSTOM_DRAFT_KEY = 'el-impostor-custom-words'
-function CustomWordsSheet({ count, only, onSave, onClose }) {
-  const [text, setText] = useState(() => { try { return sessionStorage.getItem(CUSTOM_DRAFT_KEY) || '' } catch { return '' } })
+function CustomWordsSheet({ count, only, initial, onSave, onClose }) {
+  const [text, setText] = useState(() => { if (initial != null) return initial; try { return sessionStorage.getItem(CUSTOM_DRAFT_KEY) || '' } catch { return '' } })
   const [onlyMine, setOnlyMine] = useState(only)
   const words = text.split(/[\n,;]+/).map(word => word.trim()).filter(Boolean)
   const save = () => {
@@ -150,4 +147,13 @@ function CountdownScreen({ timerEnd }) {
   );
 }
 
-export { LobbyScreen, CountdownScreen, CategoryPicker, RuleStepper }
+// Also offered before the room exists (create and join forms), so the code never reaches the screen.
+function StreamerSwitch() {
+  const streamer = useStreamerMode()
+  return <div className="room-streamer">
+    <span><strong>Modo streamer</strong><small>Oculta el código y tu palabra en pantalla</small></span>
+    <button type="button" className="room-switch" role="switch" aria-checked={streamer} aria-label="Modo streamer" onClick={() => setStreamerMode(!streamer)}><span/></button>
+  </div>
+}
+
+export { LobbyScreen, CountdownScreen, CategoryPicker, CustomWordsSheet, RuleStepper, StreamerSwitch }

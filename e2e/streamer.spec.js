@@ -1,0 +1,32 @@
+import { test, expect } from '@playwright/test'
+
+test('streamer mode chosen before the room exists keeps the code off the screen and the address bar', async ({ page, browser }) => {
+  await page.goto('/?create=1')
+  await page.getByRole('button', { name: 'Rechazar', exact: true }).click()
+  await page.getByRole('switch', { name: 'Modo streamer' }).click()
+  await page.getByLabel('Tu nombre', { exact: true }).fill('Ana')
+  await page.getByRole('button', { name: 'Crear sala →', exact: true }).click()
+  const copy = page.getByRole('button', { name: /^Copiar código de sala/ })
+  await expect(copy).toBeVisible()
+  const code = (await copy.getAttribute('aria-label')).slice(-4)
+  expect(code).toMatch(/^[A-Z0-9]{4}$/)
+  await expect(copy).toHaveText('••••')
+  await expect(page.locator('body')).not.toContainText(code)
+  expect(page.url()).not.toContain(code)
+
+  // A guest who already streams opens the invitation: the code leaves the address bar and the field is masked.
+  const guestContext = await browser.newContext()
+  const guest = await guestContext.newPage()
+  await guest.addInitScript(() => localStorage.setItem('el-impostor-streamer', 'on'))
+  await guest.goto(`/?room=${code}`)
+  await guest.getByRole('button', { name: 'Rechazar', exact: true }).click()
+  await expect(guest.getByRole('switch', { name: 'Modo streamer' })).toHaveAttribute('aria-checked', 'true')
+  await expect(guest.getByLabel('Código de sala')).toHaveAttribute('type', 'password')
+  await expect(guest).not.toHaveURL(new RegExp(code))
+  await guest.getByLabel('Tu nombre', { exact: true }).fill('Bruno')
+  await guest.getByRole('button', { name: 'Entrar a la sala →' }).click()
+  await expect(guest.getByRole('button', { name: '＋ Invitar / QR' })).toBeVisible()
+  await expect(guest.locator('body')).not.toContainText(code)
+  expect(guest.url()).not.toContain(code)
+  await guestContext.close()
+})

@@ -19,6 +19,7 @@ test('admin requires a private session, handles filters safely and revokes acces
   await page.getByRole('button', { name: 'Entrar al panel' }).click()
   await expect(page.getByRole('heading', { name: 'Resumen', exact: true })).toBeVisible()
   await expect(page.locator('.metric')).toHaveCount(6)
+  await expect(page.getByRole('heading', { name: 'Interés en la app' })).toBeVisible()
   const cookie = (await page.context().cookies()).find(c => c.name === 'impostor-admin-local')
   expect(cookie.httpOnly).toBe(true)
   expect(cookie.sameSite).toBe('Strict')

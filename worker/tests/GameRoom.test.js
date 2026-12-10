@@ -103,7 +103,7 @@ describe('room flow and private roles', () => {
   it('rejects invalid avatar payloads and accepts a chosen avatar on initial join', async () => {
     const {room, players, send, join} = await trio()
     const initial = room.state
-    for (const avatarId of [null, -1, 12, 1.5, '2', {}, true]) {
+    for (const avatarId of [null, -1, 99, 1.5, '2', {}, true]) {
       await send(players[0], 'UPDATE_AVATAR', {avatarId})
       expect(room.state).toBe(initial)
     }

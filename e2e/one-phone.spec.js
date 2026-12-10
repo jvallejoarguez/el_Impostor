@@ -16,6 +16,13 @@ test('a group shares one phone: private reveals, play, reveal impostor and repea
   await page.getByRole('button', { name: /Categorías/ }).click()
   await page.getByRole('dialog', { name: 'Categorías' }).getByRole('button', { name: 'Animales' }).click()
   await page.getByRole('button', { name: 'Listo' }).click()
+  await page.getByRole('button', { name: /Cambiar el avatar de Ana/ }).click()
+  await page.getByRole('dialog').getByRole('button').nth(3).click()
+  await page.getByRole('button', { name: /Palabras propias/ }).click()
+  await page.getByLabel('Tus palabras').fill('Pizza con piña\nEl profe')
+  await page.getByLabel('Usar solo mis palabras').check()
+  await page.getByRole('button', { name: 'Guardar palabras' }).click()
+  await expect(page.getByRole('button', { name: /Palabras propias/ })).toContainText('2 palabras · solo propias')
   await page.screenshot({ path: testInfo.outputPath('setup-mobile.png'), fullPage: true })
   await page.getByRole('button', { name: 'Repartir palabras →' }).click()
 
@@ -35,9 +42,15 @@ test('a group shares one phone: private reveals, play, reveal impostor and repea
   expect(impostors).toHaveLength(1)
   const crew = roles.filter(role => !role.impostor)
   expect(crew[0].secret).toBe(crew[1].secret)
+  expect(['PIZZA CON PIÑA', 'EL PROFE']).toContain(crew[0].secret)
 
-  await expect(page.getByRole('heading', { name: /^Empieza (Ana|Bruno|Clara)$/ })).toBeVisible()
-  await expect(page.getByRole('timer')).toHaveText(/^[12]:\d\d$/)
+  await expect(page.getByText('3', { exact: true })).toBeVisible()
+  await expect(page.getByText('¡YA!')).toBeVisible({ timeout: 6000 })
+  await expect(page.getByRole('heading', { name: '¡A discutir!' })).toBeVisible({ timeout: 6000 })
+  await expect(page.getByText(/^Empieza (Ana|Bruno|Clara)$/)).toBeVisible()
+  await expect(page.locator('.gameplay-circle')).toContainText(/[12]:\d\d/)
+  await expect(page.locator('.gameplay-circle')).toContainText('Clara')
+  await expect(page.locator('.turn-sub')).toContainText('La discusión dura 2 min')
   await page.screenshot({ path: testInfo.outputPath('play-mobile.png'), fullPage: true })
 
   // A forgotten word can be checked again without restarting the round.

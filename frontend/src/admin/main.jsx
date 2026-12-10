@@ -314,6 +314,7 @@ function Dashboard({ onExpired }) {
             <Metric label="Satisfacción" value={ratio(data.ratings.good, data.ratings.good + data.ratings.okay + data.ratings.bad)} display={percent(ratio(data.ratings.good, data.ratings.good + data.ratings.okay + data.ratings.bad))} before={before && ratio(before.ratings.good, before.ratings.good + before.ratings.okay + before.ratings.bad)} points note={`${number(data.ratings.good + data.ratings.okay + data.ratings.bad)} valoraciones`} />
             <Metric label="Incidencias del navegador" value={data.clientErrors} before={before?.clientErrors} invert trend={trend('client_error')} note="Incluye entradas fallidas" />
           </div>
+          <Panel title="Interés en la app" note="Toques en «La quiero en Android / iPhone» de la portada. Solo con consentimiento; no se recoge correo."><div className="mini-metrics"><div><strong>{number(data.waitlist?.android)}</strong><span>Android</span></div><div><strong>{number(data.waitlist?.ios)}</strong><span>iPhone</span></div></div></Panel>
           <div className="grid-wide"><Trend daily={data.daily} /><Weekdays daily={data.daily} /></div>
           <div className="two-columns"><Funnel totals={totals} /><div className="stack"><Satisfaction ratings={data.ratings} before={before?.ratings} /><Feedback items={data.feedback.filter(item => item.comment)} compact /></div></div>
           <div className="two-columns"><PageRanking rows={data.sources} limit={6} label={sourceLabel} title="De dónde llegan" note="Origen de cada visita: buscadores, otras webs o campañas." /><PageRanking rows={data.pages} limit={6} title="Páginas más vistas" note="Cada carga de página aceptada." /></div>
@@ -336,7 +337,7 @@ function Dashboard({ onExpired }) {
           </div>
           <p className="notice">Una interrupción puede recuperarse y terminar después. La diferencia entre iniciadas y terminadas no equivale a partidas fallidas.</p>
           <div className="grid-wide"><Trend daily={data.daily} /><Funnel totals={totals} /></div>
-          <Panel title="Más señales de juego" note="Acciones del navegador: requieren consentimiento."><div className="mini-metrics"><div><strong>{number(totals.one_phone_started)}</strong><span>Partidas en un solo móvil</span></div><div><strong>{number(totals.play_again_requested)}</strong><span>Peticiones de revancha</span></div><div><strong>{number(totals.lobby_left)}</strong><span>Salidas de la sala de espera</span></div></div></Panel>
+          <Panel title="Más señales de juego" note="Acciones del navegador: requieren consentimiento."><div className="mini-metrics"><div><strong>{number(totals.one_phone_started)}</strong><span>Partidas en un solo móvil</span></div><div><strong>{number(totals.one_phone_finished)}</strong><span>Terminadas en un solo móvil</span></div><div><strong>{number(totals.play_again_requested)}</strong><span>Peticiones de revancha</span></div><div><strong>{number(totals.lobby_left)}</strong><span>Salidas de la sala de espera</span></div></div></Panel>
           <Errors data={data} />
           <p className="footnote">Son totales de actividad, no una cohorte de las mismas partidas.</p>
         </>}

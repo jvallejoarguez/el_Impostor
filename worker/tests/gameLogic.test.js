@@ -181,7 +181,7 @@ describe('words catalog', () => {
     for (const category of validCategories) {
       expect(counts[category]).toBe(20)
     }
-    expect(words).toHaveLength(400)
+    expect(words).toHaveLength(420)
   })
 })
 

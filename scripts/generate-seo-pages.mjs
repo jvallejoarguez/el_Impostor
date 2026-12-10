@@ -9,8 +9,8 @@ const WORDS_PATH = path.join(ROOT, 'worker', 'src', 'words.json')
 const RELATED_PATH = path.join(ROOT, 'scripts', 'related-words.json')
 const BASE_URL = 'https://juegoimpostor.app'
 const LAST_MODIFIED = '2026-10-15'
-// Home and the two guides gained crawlable copy and head fixes on this date.
-const GUIDES_MODIFIED = '2026-10-15'
+// Home, the hub and the generated guides changed with the Navidad category and its landing page.
+const GUIDES_MODIFIED = '2026-11-18'
 const CHECK_ONLY = process.argv.includes('--check')
 
 const categories = [
@@ -214,16 +214,30 @@ const categories = [
     clue: 'Da una escena o consecuencia: “casi” para frustración, “todavía” para esperanza y “archivo” para resentimiento crean pistas abiertas pero coherentes.',
     avoid: 'No uses un sinónimo directo ni representes la emoción de forma exagerada. Con principiantes, mezcla esta lista con categorías concretas.',
   },
+  {
+    id: 'navidad',
+    label: 'Navidad',
+    phrase: 'de Navidad',
+    play: 'palabras de Navidad',
+    modified: GUIDES_MODIFIED,
+    slug: 'navidad',
+    summary: 'De Papá Noel y las doce uvas al amigo secreto y el cotillón: 20 palabras para la sobremesa de las fiestas.',
+    intro: 'La Navidad reúne en la misma mesa a gente de todas las edades, y todos comparten las mismas referencias: regalos, dulces, cenas y costumbres. Por eso es una categoría fácil de explicar en la sobremesa de Nochebuena, en Año Nuevo o en la cena de fin de año del trabajo.',
+    clue: 'Cuenta un momento de las fiestas en vez de nombrar el objeto. Para “uvas”, “atragantarse” demuestra que sabes la palabra sin regalar “doce”; para “pesebre”, “musgo” solo lo dice quien ha armado uno.',
+    avoid: 'Evita “diciembre”, “fiestas” o “tradición” como pista: encajan con las 20 palabras y son justo lo que diría el impostor. Cada país pone su nombre a las mismas costumbres (pesebre, nacimiento o belén; amigo secreto, intercambio o amigo invisible), así que aclaradlo antes de empezar.',
+  },
 ]
 
+// How the category reads after "Jugar con…"; most labels just go lowercase.
+const playName = (category) => category.play || category.label.toLocaleLowerCase('es')
 const difficultyFor = (index) => index < 7 ? 'Fácil' : index < 14 ? 'Media' : 'Difícil'
 const difficultyClass = (difficulty) => difficulty === 'Fácil' ? 'easy' : difficulty === 'Media' ? 'medium' : 'hard'
 const slugify = (value) => value.normalize('NFD').replace(/[\u0300-\u036f'’]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 const wordPath = (category, word) => `/palabras-para-el-impostor/${category.slug}/${slugify(word.word)}/`
 
 // Common nouns read lowercase mid-sentence ("palabras relacionadas con glaciar"); names keep their capitals.
-const COMMON_NOUN_CATEGORIES = new Set(['animales', 'comida', 'lugares', 'objetos', 'naturaleza', 'cultura', 'profesiones', 'deportes', 'ficcion', 'ciencia', 'emociones'])
-const PROPER_NOUNS = new Set(['Navidad', 'Carnaval', 'Día de Muertos', 'ADN', 'Saturno'])
+const COMMON_NOUN_CATEGORIES = new Set(['animales', 'comida', 'lugares', 'objetos', 'naturaleza', 'cultura', 'profesiones', 'deportes', 'ficcion', 'ciencia', 'emociones', 'navidad'])
+const PROPER_NOUNS = new Set(['Navidad', 'Carnaval', 'Día de Muertos', 'ADN', 'Saturno', 'Papá Noel', 'Árbol de Navidad', 'Reyes Magos', 'Año Nuevo', 'Nochebuena', 'Rosca de Reyes'])
 const COMMON_NOUNS = new Set(['Reguetón', 'Salsa', 'Bachata', 'Bossa nova', 'Penalti', 'Panenka', 'Falso nueve', 'Gol olímpico', 'Chilena', 'Tiki-taka'])
 const inSentence = (word) => (COMMON_NOUN_CATEGORIES.has(word.category) && !PROPER_NOUNS.has(word.word)) || COMMON_NOUNS.has(word.word)
   ? word.word.toLocaleLowerCase('es')
@@ -289,8 +303,8 @@ function siteHeader() {
 
 function siteFooter() {
   return `<footer class="wrap footer">
-      <strong>El Impostor</strong> · Juego de palabras online gratis para 3–16 personas.
-      <span class="footer-links"><a href="/?create=1">Crear sala</a> · <a href="/como-jugar/">Reglas</a> · <a href="/palabras-para-el-impostor/">Todas las palabras</a> · <a href="/jugar-en-discord-y-twitch/">Discord y Twitch</a> · <a href="/privacidad/">Datos y privacidad</a></span>
+      <strong>El Impostor</strong> · <a href="/">Juego del impostor online</a> gratis para 3–16 personas.
+      <span class="footer-links"><a href="/?create=1">Crear sala</a> · <a href="/como-jugar/">Reglas</a> · <a href="/palabras-para-el-impostor/">Todas las palabras</a> · <a href="/jugar-en-discord-y-twitch/">Discord y Twitch</a> · <a href="/juegos-para-navidad/">Juegos para Navidad</a> · <a href="/privacidad/">Datos y privacidad</a></span>
     </footer>`
 }
 
@@ -317,7 +331,7 @@ function categoryPage(category, words) {
         description,
         url: canonical,
         inLanguage: 'es',
-        dateModified: LAST_MODIFIED,
+        dateModified: GUIDES_MODIFIED,
         isPartOf: { '@type': 'WebSite', name: 'El Impostor', url: `${BASE_URL}/` },
         mainEntity: {
           '@type': 'ItemList',
@@ -367,8 +381,8 @@ function categoryPage(category, words) {
         <h1>${html(heading)}</h1>
         <p class="lead">${html(category.intro)}</p>
         <div class="cta-row">
-          <a class="btn primary" href="/?category=${encodeURIComponent(category.id)}">Jugar con ${html(category.label.toLocaleLowerCase('es'))}</a>
-          <a class="btn" href="/palabras-para-el-impostor/">Ver 400 palabras</a>
+          <a class="btn primary" href="/?modo=un-movil&amp;category=${encodeURIComponent(category.id)}">Jugar con un solo móvil</a>
+          <a class="btn" href="/?category=${encodeURIComponent(category.id)}">Crear sala con ${html(playName(category))}</a>
         </div>
       </section>
 
@@ -409,9 +423,9 @@ function categoryPage(category, words) {
         <div>
           <span class="card-kicker">Del listado a la partida</span>
           <h2>Juega online sin preparar tarjetas</h2>
-          <p>El enlace prepara una sala con ${html(category.label.toLocaleLowerCase('es'))}. Escribe tu nombre e invita al grupo. Después puedes combinar categorías y elegir si el impostor recibe una pista. Cada persona ve su papel en privado.</p>
+          <p>Para <a href="/">jugar al impostor online</a> con ${html(playName(category))}, pasaos un solo móvil: cada persona ve su papel en privado y lo pasa al siguiente. Si cada uno prefiere jugar desde su teléfono, <a href="/?category=${encodeURIComponent(category.id)}">crea una sala</a> e invita al grupo.</p>
         </div>
-        <a class="btn primary" href="/?category=${encodeURIComponent(category.id)}">Crear sala con ${html(category.label.toLocaleLowerCase('es'))}</a>
+        <a class="btn primary" href="/?modo=un-movil&amp;category=${encodeURIComponent(category.id)}">Jugar con un solo móvil</a>
       </section>
 
       <section class="section">
@@ -427,8 +441,8 @@ function categoryPage(category, words) {
 
 function hubPage(wordsByCategory) {
   const canonical = `${BASE_URL}/palabras-para-el-impostor/`
-  const title = 'Palabras para jugar al impostor: 400 ideas fáciles y difíciles'
-  const description = '400 palabras para jugar al impostor en 20 temas (animales, comida, fútbol, streamers, cine…), de fáciles a difíciles y con pista para el impostor. Gratis y sin registro.'
+  const title = 'Palabras para jugar al impostor: 420 ideas fáciles y difíciles'
+  const description = '420 palabras para jugar al impostor en 21 temas (animales, comida, fútbol, streamers, cine…), de fáciles a difíciles y con pista para el impostor. Gratis y sin registro.'
   const schema = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -445,7 +459,7 @@ function hubPage(wordsByCategory) {
         description,
         url: canonical,
         inLanguage: 'es',
-        dateModified: LAST_MODIFIED,
+        dateModified: GUIDES_MODIFIED,
         isPartOf: { '@type': 'WebSite', name: 'El Impostor', url: `${BASE_URL}/` },
         mainEntity: {
           '@type': 'ItemList',
@@ -482,7 +496,7 @@ function hubPage(wordsByCategory) {
       <nav class="breadcrumbs" aria-label="Migas de pan"><a href="/">Inicio</a><span aria-hidden="true">/</span><span aria-current="page">Palabras</span></nav>
 
       <section class="hero">
-        <span class="eyebrow">Actualizado · 20 categorías</span>
+        <span class="eyebrow">Actualizado · 21 categorías</span>
         <h1>Palabras para jugar al impostor</h1>
         <p class="lead">Palabras conocidas, pistas menos obvias y dificultad gradual. Hemos ordenado el catálogo que usa el juego para que puedas elegir una temática, preparar una partida o inspirarte antes de crear una sala.</p>
         <div class="cta-row">
@@ -492,13 +506,14 @@ function hubPage(wordsByCategory) {
         <nav class="topic-links" aria-label="Listas rápidas">
           <a class="topic-link" href="/palabras-para-el-impostor/faciles/">Palabras fáciles</a>
           <a class="topic-link" href="/palabras-para-el-impostor/dificiles/">Palabras difíciles</a>
+          <a class="topic-link" href="/palabras-para-el-impostor/navidad/">Palabras de Navidad</a>
           <a class="topic-link" href="/que-decir-si-eres-el-impostor/">Qué decir si eres el impostor</a>
         </nav>
       </section>
 
       <section class="stats" aria-label="Resumen del catálogo">
-        <div><strong>400</strong><span>palabras</span></div>
-        <div><strong>20</strong><span>categorías</span></div>
+        <div><strong>420</strong><span>palabras</span></div>
+        <div><strong>21</strong><span>categorías</span></div>
         <div><strong>3</strong><span>niveles</span></div>
         <div><strong>0 €</strong><span>para jugar</span></div>
       </section>
@@ -517,7 +532,7 @@ function hubPage(wordsByCategory) {
 
       <section class="section" id="categorias">
         <span class="card-kicker">Elige tu temática</span>
-        <h2>20 categorías de palabras</h2>
+        <h2>21 categorías de palabras</h2>
         <p class="section-intro">Cada página incluye 20 palabras ordenadas de fácil a difícil, su pista sutil y consejos específicos para que la ronda no se rompa.</p>
         <div class="category-catalog">${cards}
         </div>
@@ -590,7 +605,7 @@ function levelPage(slug, wordsByCategory) {
     .filter((word) => word.difficulty === level.label))
   const title = `Palabras ${level.name} para jugar al impostor: ${picked.length} ideas con pistas`
   const heading = `Palabras ${level.name} para jugar al impostor`
-  const description = `${picked.length} palabras ${level.name} para jugar al impostor, de 20 temas distintos y con una pista para el impostor. Gratis, en papel o en una sala online.`
+  const description = `${picked.length} palabras ${level.name} para jugar al impostor, de 21 temas distintos y con una pista para el impostor. Gratis, en papel o en una sala online.`
   const schema = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -634,7 +649,7 @@ function levelPage(slug, wordsByCategory) {
       </nav>
 
       <section class="hero compact-hero">
-        <span class="eyebrow">${picked.length} ideas · 20 temas</span>
+        <span class="eyebrow">${picked.length} ideas · 21 temas</span>
         <h1>${html(heading)}</h1>
         <p class="lead">${html(level.lead)}</p>
         <div class="cta-row">
@@ -789,7 +804,7 @@ const STREAM_FAQ = [
   ['¿Hay que descargar algo o crear una cuenta?', 'No. Funciona en el navegador, es gratis y no pide registro: solo un nombre para la partida.'],
   ['¿Cuántas personas pueden jugar?', 'De 3 a 16 jugadores por sala. Con grupos grandes, la pantalla de juego cambia a una cuadrícula para que se lean bien todos los nombres y pistas.'],
   ['¿Cómo evito que el chat de Twitch vea mi palabra o el código de la sala?', 'Activa el modo streamer en la sala de espera. Oculta el código, el QR y el enlace en pantalla, quita el código de la barra de direcciones y deja tu rol tapado: lo ves manteniendo pulsado. El sonido del reparto es el mismo para todos, así que tampoco te delata.'],
-  ['¿Puedo usar palabras propias de mi comunidad?', 'Sí. El anfitrión puede escribir hasta 100 palabras (bromas internas, nombres del servidor, un tema) y jugar solo con ellas o mezcladas con las 400 del juego. El resto del grupo solo ve cuántas hay.'],
+  ['¿Puedo usar palabras propias de mi comunidad?', 'Sí. El anfitrión puede escribir hasta 100 palabras (bromas internas, nombres del servidor, un tema) y jugar solo con ellas o mezcladas con las 420 del juego. El resto del grupo solo ve cuántas hay.'],
   ['¿Es un buen juego para jugar con viewers?', 'Funciona mejor con un grupo que habla en voz: tú y tus amigos o mods en la llamada, y el chat intentando adivinar quién es el impostor mientras dais pistas. Cada ronda dura unos minutos y las votaciones dan muchos momentos para el directo.'],
 ]
 function streamPage() {
@@ -849,7 +864,7 @@ function streamPage() {
         <p>Idea para el chat: deja que los viewers voten en el chat de Twitch quién creen que es el impostor antes de la votación de la sala.</p>
 
         <h2>Palabras propias para tu comunidad</h2>
-        <p>Como anfitrión puedes escribir hasta 100 palabras: memes del servidor, nombres de la comunidad, juegos que jugáis juntos. Elige jugar solo con ellas o mezclarlas con las 400 palabras del juego en 20 categorías, entre ellas <a href="/palabras-para-el-impostor/streamers/">streamers</a>, <a href="/palabras-para-el-impostor/videojuegos/">videojuegos</a> y <a href="/palabras-para-el-impostor/youtubers/">youtubers</a>.</p>
+        <p>Como anfitrión puedes escribir hasta 100 palabras: memes del servidor, nombres de la comunidad, juegos que jugáis juntos. Elige jugar solo con ellas o mezclarlas con las 420 palabras del juego en 21 categorías, entre ellas <a href="/palabras-para-el-impostor/streamers/">streamers</a>, <a href="/palabras-para-el-impostor/videojuegos/">videojuegos</a> y <a href="/palabras-para-el-impostor/youtubers/">youtubers</a>.</p>
 
         <h2>Mensaje para tu servidor</h2>
         <p>Cópialo, añade tu enlace de sala y publícalo en tu canal de anuncios:</p>
@@ -867,6 +882,132 @@ function streamPage() {
           <p>Gratis, sin registro y para 3 a 16 personas.</p>
         </div>
         <a class="btn primary" href="/?create=1">Crear sala gratis</a>
+      </section>
+    </main>
+    ${siteFooter()}
+  </body>
+</html>
+`
+}
+
+// "Juegos para Navidad en familia": the game for the table, with one phone or a room.
+const CHRISTMAS_FAQ = [
+  ['¿Hace falta que todos tengan móvil?', 'No. Con el modo de un solo móvil os lo vais pasando: cada persona ve su palabra en privado, lo tapa y se lo da a la siguiente. Si preferís que cada uno use el suyo, cread una sala y compartid el enlace o el código QR.'],
+  ['¿Cuántas personas pueden jugar?', 'De 3 a 16, tanto en una sala como con un solo móvil. Con un solo móvil, en mesas grandes podéis poner más de un impostor.'],
+  ['¿Pueden jugar niños y abuelos?', 'Sí, si saben leer su palabra y dar una pista de una palabra. Las reglas se explican en un minuto y las palabras de Navidad las conoce toda la mesa. Con peques, activad la pista para el impostor.'],
+  ['¿Hay que descargar algo o registrarse?', 'No. Es gratis, funciona en el navegador del móvil y solo pide un nombre para la partida.'],
+  ['¿Se puede jugar con familia que está lejos?', 'Sí. Cread una sala, mandad el enlace por WhatsApp y hablad por videollamada: el juego reparte las palabras, marca los turnos y lleva la votación.'],
+  ['¿Sirve para la cena de fin de año del trabajo o el amigo secreto?', 'Sí. En una sala el anfitrión puede escribir hasta 100 palabras propias, como bromas de la oficina o nombres del equipo, y jugar solo con ellas o mezcladas con las del juego.'],
+]
+function christmasPage(words) {
+  const canonical = `${BASE_URL}/juegos-para-navidad/`
+  const title = 'Juegos para Navidad en familia: El Impostor con un solo móvil'
+  const heading = 'Juego para Navidad en familia y con amigos'
+  const description = 'Juego de palabras gratis para Nochebuena, Año Nuevo o la cena del trabajo: de 3 a 16 personas, sin descargas, con un solo móvil o cada uno con el suyo. Incluye 20 palabras de Navidad.'
+  const schema = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'El Impostor', item: `${BASE_URL}/` },
+          { '@type': 'ListItem', position: 2, name: 'Juegos para Navidad', item: canonical },
+        ],
+      },
+      { '@type': 'Article', headline: title, description, url: canonical, inLanguage: 'es', dateModified: GUIDES_MODIFIED, author: { '@type': 'Organization', name: 'El Impostor' } },
+      {
+        '@type': 'FAQPage',
+        mainEntity: CHRISTMAS_FAQ.map(([question, answer]) => ({ '@type': 'Question', name: question, acceptedAnswer: { '@type': 'Answer', text: answer } })),
+      },
+    ],
+  }
+  const category = categories.find((item) => item.id === 'navidad')
+  const list = words.map((word) => `
+          <li><a href="${wordPath(category, word)}">${html(word.word)}</a></li>`).join('')
+  const faq = CHRISTMAS_FAQ.map(([question, answer]) => `
+        <details class="faq"><summary>${html(question)}</summary><p>${html(answer)}</p></details>`).join('')
+  const onePhone = '/?modo=un-movil&amp;category=navidad'
+  return `<!DOCTYPE html>
+<html lang="es">
+  <head>${head({ title, description, canonical, schema })}
+  </head>
+  <body>
+    ${siteHeader()}
+    <main class="wrap">
+      <nav class="breadcrumbs" aria-label="Migas de pan"><a href="/">Inicio</a><span aria-hidden="true">/</span><span aria-current="page">Juegos para Navidad</span></nav>
+
+      <section class="hero compact-hero">
+        <span class="eyebrow">Gratis · 3 a 16 jugadores · Sin descargas</span>
+        <h1>${html(heading)}</h1>
+        <p class="lead">El Impostor es un juego de palabras para la sobremesa: todos reciben la misma palabra menos uno, el impostor, que tiene que disimular. Dais una pista por turno, debatís y votáis quién finge. No hace falta tablero ni cartas, solo un móvil.</p>
+        <div class="cta-row">
+          <a class="btn primary" href="${onePhone}">Jugar con un solo móvil</a>
+          <a class="btn" href="/?category=navidad">Crear sala de Navidad</a>
+        </div>
+      </section>
+
+      <section class="section prose">
+        <h2>Cómo se juega en la mesa con un solo móvil</h2>
+        <ol>
+          <li>Abre el juego, elige cuántos sois y escribe los nombres. Las palabras de Navidad ya vienen marcadas.</li>
+          <li>Pasad el móvil: cada persona ve su palabra en privado, la tapa y se lo da a la siguiente. A una le sale «Eres el impostor».</li>
+          <li>Por turnos y en voz alta, cada uno dice una sola palabra relacionada con la secreta, sin decirla.</li>
+          <li>Debatid quién no sabía de qué iba la cosa y votad. El móvil revela quién era el impostor.</li>
+        </ol>
+        <p>Ejemplo: la palabra es «uvas». Alguien dice «doce», otro «atragantarse», otro «deseos». El impostor, que no la sabe, dice «diciembre». ¿Lo pillaríais?</p>
+      </section>
+
+      <section class="editorial-grid">
+        <article class="card">
+          <span class="card-kicker">Nochebuena en familia</span>
+          <h2>De los peques a los abuelos</h2>
+          <p>Usad un solo móvil y las palabras de Navidad. Si es la primera partida, dejad activada la pista para el impostor: tendrá por dónde empezar y la ronda será más reñida.</p>
+        </article>
+        <article class="card">
+          <span class="card-kicker">Año Nuevo con amigos</span>
+          <h2>Cada uno con su móvil</h2>
+          <p>Cread una sala y enseñad el código QR. Cada persona ve su papel, escribe su pista y vota desde su propio móvil, sin pasárselo a nadie.</p>
+        </article>
+        <article class="card">
+          <span class="card-kicker">Cena del trabajo</span>
+          <h2>Con palabras de la oficina</h2>
+          <p>En una sala, el anfitrión puede escribir hasta 100 palabras propias: proyectos, bromas internas o nombres del equipo. Rompe el hielo sin obligar a nadie a hacer el ridículo.</p>
+        </article>
+        <article class="card">
+          <span class="card-kicker">Familia lejos</span>
+          <h2>Por videollamada</h2>
+          <p>Mandad el enlace de la sala por WhatsApp y hablad por la llamada. El juego reparte los papeles en privado, marca los turnos y cuenta los votos.</p>
+        </article>
+      </section>
+
+      <section class="section prose">
+        <h2>20 palabras de Navidad para jugar</h2>
+        <p>Van de fáciles a difíciles y mezclan costumbres de España y América Latina. Pulsa una para ver qué pistas dar con ella, o consulta la <a href="/palabras-para-el-impostor/navidad/">lista con la pista de cada palabra</a>.</p>
+        <ul class="word-list">${list}
+        </ul>
+        <p>¿Preferís otros temas? El juego tiene 420 palabras en 21 categorías, entre ellas <a href="/palabras-para-el-impostor/comida/">comida</a>, <a href="/palabras-para-el-impostor/cine-y-series/">cine y series</a> y <a href="/palabras-para-el-impostor/faciles/">palabras fáciles</a> para empezar.</p>
+      </section>
+
+      <section class="section prose">
+        <h2>Preguntas frecuentes</h2>${faq}
+      </section>
+
+      <section class="section callout">
+        <div>
+          <span class="card-kicker">Listo en un minuto</span>
+          <h2>Sacad el móvil después del postre</h2>
+          <p>Gratis, sin registro y para 3 a 16 personas.</p>
+        </div>
+        <a class="btn primary" href="${onePhone}">Jugar con un solo móvil</a>
+      </section>
+
+      <section class="section">
+        <h2>Más ideas para tu partida</h2>
+        <div class="topic-links">
+          <a class="topic-link" href="/como-jugar/">Reglas del juego</a>
+          <a class="topic-link" href="/palabras-para-el-impostor/navidad/">Palabras de Navidad</a>
+          <a class="topic-link" href="/que-decir-si-eres-el-impostor/">Qué decir si eres el impostor</a>
+        </div>
       </section>
     </main>
     ${siteFooter()}
@@ -905,7 +1046,7 @@ function wordPage(category, words, index, clues) {
         description,
         url: canonical,
         inLanguage: 'es',
-        dateModified: LAST_MODIFIED,
+        dateModified: category.modified || LAST_MODIFIED,
         isPartOf: { '@type': 'WebSite', name: 'El Impostor', url: `${BASE_URL}/` },
         author: { '@type': 'Organization', name: 'El Impostor' },
       },
@@ -914,7 +1055,7 @@ function wordPage(category, words, index, clues) {
   const related = clues.related.map((item) => `
           <li>${html(item)}</li>`).join('')
   const siblingLinks = siblings.map((item) => `<a class="topic-link" href="${wordPath(category, item)}">${html(item.word)}</a>`).join('')
-  const play = category.label.toLocaleLowerCase('es')
+  const play = playName(category)
 
   return `<!DOCTYPE html>
 <html lang="es">
@@ -935,8 +1076,8 @@ function wordPage(category, words, index, clues) {
         <h1>${html(title)}</h1>
         <p class="lead">Te ha tocado ${html(name)} y no sabes qué decir. Estas pistas demuestran que conoces la palabra sin ponérselo fácil al impostor.</p>
         <div class="cta-row">
-          <a class="btn primary" href="/?category=${encodeURIComponent(category.id)}">Jugar con ${html(play)}</a>
-          <a class="btn" href="${categoryPath}">Ver las 20 palabras</a>
+          <a class="btn primary" href="/?modo=un-movil&amp;category=${encodeURIComponent(category.id)}">Jugar con un solo móvil</a>
+          <a class="btn" href="/?category=${encodeURIComponent(category.id)}">Crear sala con ${html(play)}</a>
         </div>
       </section>
 
@@ -966,9 +1107,9 @@ function wordPage(category, words, index, clues) {
         <div>
           <span class="card-kicker">Sin papel ni tarjetas</span>
           <h2>Juega con ${html(play)} online</h2>
-          <p>Crea una sala gratis, comparte el enlace y cada persona ve su papel en su móvil. El juego reparte la palabra y elige al impostor por ti.</p>
+          <p>Para <a href="/">jugar al impostor online</a>, pasaos un solo móvil: cada persona ve su papel en privado y el juego reparte la palabra y elige al impostor por ti. Si cada uno prefiere su teléfono, <a href="/?category=${encodeURIComponent(category.id)}">crea una sala</a> y comparte el enlace.</p>
         </div>
-        <a class="btn primary" href="/?category=${encodeURIComponent(category.id)}">Crear sala con ${html(play)}</a>
+        <a class="btn primary" href="/?modo=un-movil&amp;category=${encodeURIComponent(category.id)}">Jugar con un solo móvil</a>
       </section>
 
       <section class="section">
@@ -1042,23 +1183,26 @@ async function main() {
   }
   await emit(path.join('que-decir-si-eres-el-impostor', 'index.html'), tipsPage())
   await emit(path.join('jugar-en-discord-y-twitch', 'index.html'), streamPage())
+  await emit(path.join('juegos-para-navidad', 'index.html'), christmasPage(wordsByCategory.get('navidad')))
 
   const staticUrls = [
     { loc: '/', modified: GUIDES_MODIFIED },
-    { loc: '/juego-impostor-online/', modified: GUIDES_MODIFIED },
-    { loc: '/como-jugar/', modified: GUIDES_MODIFIED },
+    // Hand-written pages, untouched since the October review.
+    { loc: '/juego-impostor-online/', modified: LAST_MODIFIED },
+    { loc: '/como-jugar/', modified: LAST_MODIFIED },
     { loc: '/palabras-para-el-impostor/', modified: GUIDES_MODIFIED },
     { loc: '/palabras-para-el-impostor/faciles/', modified: GUIDES_MODIFIED },
     { loc: '/palabras-para-el-impostor/dificiles/', modified: GUIDES_MODIFIED },
     { loc: '/que-decir-si-eres-el-impostor/', modified: GUIDES_MODIFIED },
     { loc: '/jugar-en-discord-y-twitch/', modified: GUIDES_MODIFIED },
+    { loc: '/juegos-para-navidad/', modified: GUIDES_MODIFIED },
     ...categories.map((category) => ({
       loc: `/palabras-para-el-impostor/${category.slug}/`,
       modified: GUIDES_MODIFIED,
     })),
     ...categories.flatMap((category) => wordsByCategory.get(category.id).filter((word) => !word.person).map((word) => ({
       loc: wordPath(category, word),
-      modified: LAST_MODIFIED,
+      modified: category.modified || LAST_MODIFIED,
     }))),
   ]
   const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
@@ -1067,7 +1211,7 @@ ${staticUrls.map(({ loc, modified }) => `  <url>\n    <loc>${BASE_URL}${loc}</lo
 </urlset>
 `
   await emit('sitemap.xml', sitemap)
-  console.log(`${CHECK_ONLY ? 'Verified' : 'Generated'} ${categories.length + Object.keys(LEVELS).length + cluedWords.length + 4} SEO files from ${words.length} words.`)
+  console.log(`${CHECK_ONLY ? 'Verified' : 'Generated'} ${categories.length + Object.keys(LEVELS).length + cluedWords.length + 5} SEO files from ${words.length} words.`)
 }
 
 await main()

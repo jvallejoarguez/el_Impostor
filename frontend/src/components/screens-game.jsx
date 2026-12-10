@@ -155,7 +155,7 @@ function GameplayScreen({ room, myId, myRole, onSubmitWord }) {
   );
 }
 
-function CircleLayout({ players, activeIdx, words, timeFrac, timerRemaining }) {
+function CircleLayout({ players, activeIdx, words, timeFrac, timerRemaining, blank = 'Aún sin pista' }) {
   const N = players.length;
   const [size, setSize] = React.useState(520);
   const wrapRef = React.useRef(null);
@@ -173,7 +173,7 @@ function CircleLayout({ players, activeIdx, words, timeFrac, timerRemaining }) {
   if (N > 6) return <div className="large-group" ref={wrapRef}>
     <div className="large-group-turn"><TimerRing remaining={timerRemaining} frac={timeFrac} size={70}/><span>Turno de {players[activeIdx]?.name}</span></div>
     <div className="large-group-grid">{players.map((p, i) => <div className={`large-group-player ${i === activeIdx ? 'is-active' : ''}`} key={p.id}>
-      <Avatar name={p.name} avatarId={p.avatarId} size={44} speaking={i === activeIdx}/><strong>{p.name}</strong><span>{words[p.id] || 'Aún sin pista'}</span>
+      <Avatar name={p.name} avatarId={p.avatarId} size={44} speaking={i === activeIdx}/><strong>{p.name}</strong><span>{words[p.id] || blank}</span>
     </div>)}</div>
   </div>;
 
@@ -227,4 +227,4 @@ function TimerRing({ remaining, frac, size = 120 }) {
   );
 }
 
-export { RoleRevealScreen, GameplayScreen }
+export { RoleRevealScreen, GameplayScreen, CircleLayout, TimerRing }

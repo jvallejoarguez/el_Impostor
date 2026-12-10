@@ -1498,5 +1498,105 @@
     "related": ["Grito", "Salto", "Gol", "Confeti", "Abrazo", "Estadio", "Concierto", "Campeonato", "Lotería", "Adrenalina", "Cima", "Insomnio"],
     "hint": "Se vive como estar en las nubes, por encima de todo: «Altura» evoca esa sensación de subir sin freno.",
     "bluffs": ["Fiesta", "Energía", "Momento"]
+  },
+  "Papá Noel": {
+    "related": ["Barba", "Trineo", "Saco", "Rojo", "Renos", "Polo Norte", "Barriga", "Nochebuena", "Elfos", "Galletas", "Risa", "Santa"],
+    "hint": "Según la tradición, baja por la «Chimenea» para dejar los regalos: apunta a su entrada sin nombrar el traje ni la barba.",
+    "bluffs": ["Regalos", "Invierno", "Noche"]
+  },
+  "Árbol de Navidad": {
+    "related": ["Bolas", "Luces", "Pino", "Espumillón", "Adornos", "Salón", "Diciembre", "Regalos", "Enchufe", "Caja", "Agujas", "Arbolito"],
+    "hint": "Lo último que se coloca es la «Estrella» en la punta: señala el árbol sin hablar de bolas ni luces.",
+    "bluffs": ["Decoración", "Verde", "Casa"]
+  },
+  "Regalo": {
+    "related": ["Moño", "Papel", "Sorpresa", "Cumpleaños", "Tarjeta", "Abrir", "Detalle", "Caja", "Cinta", "Agradecer", "Cambiar", "Ilusión"],
+    "hint": "Antes de darlo hay que «Envolver»: el papel es lo que lo convierte en regalo y no en una simple caja.",
+    "bluffs": ["Sorpresa", "Fiesta", "Tienda"]
+  },
+  "Reyes Magos": {
+    "related": ["Melchor", "Gaspar", "Baltasar", "Camellos", "Oro", "Oriente", "Enero", "Zapatos", "Incienso", "Pajes", "Mirra", "Madrugar"],
+    "hint": "Los niños les escriben una «Carta» con lo que piden. También vale para Papá Noel, así que no delata del todo.",
+    "bluffs": ["Regalos", "Tres", "Tradición"]
+  },
+  "Año Nuevo": {
+    "related": ["Uvas", "Brindis", "Fiesta", "Fuegos artificiales", "Abrazos", "Propósitos", "Enero", "Calendario", "Cuenta regresiva", "Champán", "Resaca", "Deseos"],
+    "hint": "El año cambia justo a «Medianoche»: señala el momento sin nombrar la fecha.",
+    "bluffs": ["Fiesta", "Noche", "Celebración"]
+  },
+  "Nochebuena": {
+    "related": ["Cena", "Familia", "Víspera", "Regalos", "Mesa", "Misa de gallo", "Brindis", "Abuelos", "Sobremesa", "Villancicos", "Niños", "Desvelo"],
+    "hint": "Es la noche del «Veinticuatro» de diciembre: el número la sitúa sin decir qué se celebra.",
+    "bluffs": ["Fiesta", "Noche", "Reunión"]
+  },
+  "Muñeco de nieve": {
+    "related": ["Bufanda", "Bolas", "Frío", "Botones", "Escoba", "Sombrero", "Jardín", "Guantes", "Ramas", "Derretirse", "Blanco", "Olaf"],
+    "hint": "La nariz se le pone con una «Zanahoria»: un detalle que no menciona ni el frío ni la nieve.",
+    "bluffs": ["Invierno", "Frío", "Blanco"]
+  },
+  "Villancico": {
+    "related": ["Cantar", "Coro", "Novena", "Campana", "Peces", "Burrito", "Tamborilero", "Colegio", "Letra", "Puerta", "Bucle", "Diciembre"],
+    "hint": "La «Pandereta» es el instrumento que acompaña casi cualquier villancico.",
+    "bluffs": ["Música", "Canción", "Tradición"]
+  },
+  "Uvas": {
+    "related": ["Doce", "Racimo", "Suerte", "Medianoche", "Reloj", "Atragantarse", "Pepitas", "Verdes", "Vino", "Deseos", "Pelar", "Segundos"],
+    "hint": "En España y en buena parte de América Latina se come una con cada una de las «Campanadas» de fin de año.",
+    "bluffs": ["Fruta", "Tradición", "Suerte"]
+  },
+  "Pesebre": {
+    "related": ["Nacimiento", "Belén", "Mula", "Buey", "Figuritas", "Musgo", "Estrella", "Portal", "Paja", "Ángel", "Armar", "Establo"],
+    "hint": "Entre las figuras nunca faltan los «Pastores» con sus ovejas.",
+    "bluffs": ["Tradición", "Decoración", "Figuras"]
+  },
+  "Reno": {
+    "related": ["Cuernos", "Trineo", "Rudolph", "Nieve", "Laponia", "Tirar", "Volar", "Cascabeles", "Ciervo", "Zanahoria", "Manada", "Norte"],
+    "hint": "El más famoso se distingue por su «Nariz» roja y brillante.",
+    "bluffs": ["Animal", "Frío", "Invierno"]
+  },
+  "Pavo": {
+    "related": ["Horno", "Cena", "Muslo", "Pechuga", "Salsa", "Trinchar", "Sobras", "Seco", "Ave", "Bandeja", "Acción de Gracias", "Sándwich"],
+    "hint": "El pavo de fiesta se hornea con «Relleno»: habla de la receta sin nombrar el ave.",
+    "bluffs": ["Cena", "Horno", "Carne"]
+  },
+  "Brindis": {
+    "related": ["Salud", "Chocar", "Sidra", "Champán", "Discurso", "Burbujas", "Celebrar", "Deseos", "Mesa", "Levantar", "Boda", "Chinchín"],
+    "hint": "Para brindar se levantan y se chocan las «Copas».",
+    "bluffs": ["Fiesta", "Celebración", "Bebida"]
+  },
+  "Fuegos artificiales": {
+    "related": ["Pólvora", "Colores", "Estruendo", "Chispas", "Cohetes", "Pirotecnia", "Humo", "Mascotas", "Mecha", "Espectáculo", "Año Nuevo", "Bengalas"],
+    "hint": "Cuando empiezan, todo el mundo acaba mirando al «Cielo».",
+    "bluffs": ["Noche", "Ruido", "Fiesta"]
+  },
+  "Amigo secreto": {
+    "related": ["Regalo", "Papelitos", "Presupuesto", "Oficina", "Adivinar", "Grupo", "Nombre", "Intercambio", "Amigo invisible", "Compromiso", "Taza", "Disimular"],
+    "hint": "Todo empieza con un «Sorteo» de nombres para saber a quién le regalas.",
+    "bluffs": ["Regalo", "Grupo", "Sorpresa"]
+  },
+  "Rosca de Reyes": {
+    "related": ["Enero", "Muñeco", "Tamales", "Roscón", "Fruta", "Chocolate", "Corona", "Compartir", "Rebanada", "Candelaria", "Panadería", "Azúcar"],
+    "hint": "Dentro se esconde una «Figurita»: en México, quien la encuentra pone los tamales el Día de la Candelaria; en España, quien encuentra el haba paga el roscón.",
+    "bluffs": ["Dulce", "Tradición", "Pan"]
+  },
+  "Aguinaldo": {
+    "related": ["Diciembre", "Extra", "Trabajo", "Bono", "Nómina", "Empresa", "Quincena", "Compras", "Ley", "Propina", "Villancico", "Canasta"],
+    "hint": "En buena parte de América Latina es un «Sueldo» extra de fin de año; en España, una propina o regalo de Navidad.",
+    "bluffs": ["Dinero", "Regalo", "Trabajo"]
+  },
+  "Turrón": {
+    "related": ["Jijona", "Alicante", "Duro", "Blando", "Tableta", "Miel", "Postre", "Chocolate", "Sobremesa", "Dentista", "Bandeja", "Maní"],
+    "hint": "El turrón clásico se hace con miel y «Almendra»: es el ingrediente, pero también sirve para muchos otros dulces.",
+    "bluffs": ["Dulce", "Postre", "Tradición"]
+  },
+  "Muérdago": {
+    "related": ["Rama", "Puerta", "Colgar", "Bayas", "Tradición", "Pareja", "Planta", "Druida", "Suerte", "Verde", "Película", "Techo"],
+    "hint": "La costumbre dice que quienes coinciden debajo se dan un «Beso».",
+    "bluffs": ["Planta", "Decoración", "Tradición"]
+  },
+  "Cotillón": {
+    "related": ["Gorro", "Confeti", "Bolsa", "Antifaz", "Año Nuevo", "Fiesta", "Collar", "Espantasuegras", "Brillo", "Globos", "Silbato", "Cumpleaños"],
+    "hint": "Las «Serpentinas» de papel vuelan en cualquier fiesta con cotillón.",
+    "bluffs": ["Fiesta", "Noche", "Baile"]
   }
 }

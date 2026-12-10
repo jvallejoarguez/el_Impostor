@@ -4,7 +4,7 @@ export function isVerification(row) {
 }
 
 export function summarizeReport(report, excludeTests = true) {
-  const totals = {}, pages = new Map(), landings = new Map(), errors = new Map(), sources = new Map()
+  const totals = {}, pages = new Map(), landings = new Map(), errors = new Map(), sources = new Map(), waitlist = {}
   const daily = [], feedback = []
   let invitedJoins = 0
   for (const day of [...report.reports].sort((a, b) => a.day.localeCompare(b.day))) {
@@ -21,6 +21,7 @@ export function summarizeReport(report, excludeTests = true) {
         increment(sources, ['none', 'organic', 'referral'].includes(row.medium || 'none') ? row.source || 'direct' : `${row.source || 'direct'} · ${row.medium}`)
       }
       if (row.event === 'player_joined' && row.wasInvited) invitedJoins += row.count
+      if (row.event === 'app_waitlist') waitlist[row.method] = (waitlist[row.method] || 0) + row.count
       if (['create_failed', 'join_failed', 'client_error', 'server_error', 'join_rejected'].includes(row.event)) {
         const key = JSON.stringify([row.event, row.method || 'unknown', row.version, row.errorName, row.script, row.line, row.column])
         const value = errors.get(key) || { key, event: row.event, method: row.method || 'unknown', version: row.version, errorName: row.errorName, script: row.script, line: row.line, column: row.column, count: 0 }
@@ -30,7 +31,7 @@ export function summarizeReport(report, excludeTests = true) {
     daily.push({ day: day.day, ...counts })
   }
   const ranked = map => [...map].map(([path, count]) => ({ path, count })).sort((a, b) => b.count - a.count || a.path.localeCompare(b.path))
-  return { totals, daily, pages: ranked(pages), landings: ranked(landings), sources: ranked(sources), invitedJoins,
+  return { totals, daily, waitlist, pages: ranked(pages), landings: ranked(landings), sources: ranked(sources), invitedJoins,
     ratings: Object.fromEntries(['good', 'okay', 'bad'].map(rating => [rating, feedback.filter(item => item.rating === rating).length])),
     errors: [...errors.values()].sort((a, b) => b.count - a.count),
     feedback: feedback.sort((a, b) => b.receivedAt.localeCompare(a.receivedAt)),

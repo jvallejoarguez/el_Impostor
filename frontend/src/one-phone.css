@@ -1,14 +1,12 @@
 /* One-phone mode: setup card, pass-the-phone screens and the table view */
-.one-phone-setup .room-stepper { margin-top: 22px; }
-.one-phone-setup .room-stepper + .room-stepper { margin-top: 10px; }
-.one-phone-impostor-note { margin: 6px 0 0; font-size: 14px; font-weight: 700; color: var(--soft); }
+.one-phone-setup .room-topbar h1 { flex: 1; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.one-phone-impostor-note { margin: -2px 0 12px; font-size: 13px; font-weight: 800; color: var(--soft); }
 .one-phone-impostors { margin-bottom: 22px; display: grid; gap: 10px; }
 .one-phone-impostors .imposter-row { margin: 0; }
-.one-phone-names { border: 0; padding: 0; margin: 22px 0 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.one-phone-names legend { font-size: 14px; font-weight: 900; margin-bottom: 8px; padding: 0; }
-.one-phone-names legend small { font-weight: 700; color: var(--soft); }
-.entry-card .one-phone-names input { padding: 10px 12px; font-size: 16px; }
-.one-phone-setup .room-extra-rules { margin-top: 14px; flex-wrap: wrap; }
+/* The name sits where the room shows it, but it is typed in place. */
+.one-phone-name-input { width: 100%; min-width: 0; padding: 4px 2px; text-align: center; font: 18px/1.2 var(--font-display); color: var(--ink); background: transparent; border: 0; border-bottom: 3px dashed #1C0B4040; border-radius: 0; }
+.one-phone-name-input::placeholder { color: var(--soft); opacity: .8; }
+.one-phone-name-input:focus { border-bottom-color: var(--ink); outline: none; background: var(--cream-deep); border-radius: 8px 8px 0 0; }
 
 /* Same stage colour for every role: nothing changes on screen that the table could read. */
 .one-phone-stage { background: var(--stage); color: var(--paper); gap: 14px; overflow-y: auto; user-select: none; -webkit-user-select: none; }
@@ -24,18 +22,35 @@
 .one-phone-armed { animation: armed 0s .6s backwards; }
 @keyframes armed { from { visibility: hidden; } }
 
-.one-phone-play { justify-content: flex-start; padding-top: 72px; }
 .one-phone-title { font-size: clamp(42px, 10vw, 84px); overflow-wrap: anywhere; color: var(--mustard); }
-.one-phone-rules { margin: 0 0 16px; font-size: 16px; font-weight: 700; line-height: 1.5; }
-.one-phone-order { list-style: none; counter-reset: turn; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-.one-phone-order li { counter-increment: turn; display: flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; background: var(--cream-deep); border: 3px solid var(--ink); border-radius: var(--radius-pill); font-size: 15px; font-weight: 900; }
-.one-phone-order li::before { content: counter(turn); font: 14px var(--font-display); color: var(--ink-soft); padding-left: 6px; }
-.one-phone-timer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 20px; padding: 12px 14px; background: var(--ink); color: var(--mustard); border-radius: var(--radius-md); }
-.one-phone-timer [role="timer"] { font: 36px var(--font-display); }
-.one-phone-timer.is-low [role="timer"] { color: var(--red); }
-.one-phone-timer .btn--ghost { color: var(--paper); background: #FFFFFF1A; border-color: currentColor; box-shadow: none; }
+/* Same table as rooms; the bar below hands the turn on. */
+.one-phone-table { min-height: 100dvh; padding: 20px; display: flex; flex-direction: column; }
+.one-phone-table .turn-title { margin: 0; color: var(--ink); }
+.one-phone-table .turn-row .btn { flex-shrink: 0; min-width: 220px; }
+.one-phone-table .results-actions { margin-top: 18px; }
+/* Everyone hops in their seat while they argue, out of step; the last ten seconds get nervous. */
+.one-phone-table .gameplay-circle .portrait-illustration { animation: seat-hop 1.1s cubic-bezier(.3,0,.4,1) infinite; transform-origin: 50% 100%; }
+.one-phone-table .gameplay-circle [style*="absolute"] > :nth-child(2n) .portrait-illustration,
+.one-phone-table .large-group-player:nth-child(2n) .portrait-illustration { animation-delay: -.35s; animation-duration: 1.25s; }
+.one-phone-table .gameplay-circle [style*="absolute"] > :nth-child(3n) .portrait-illustration,
+.one-phone-table .large-group-player:nth-child(3n) .portrait-illustration { animation-delay: -.7s; animation-duration: .95s; }
+.one-phone-table.is-low .gameplay-circle .portrait-illustration { animation: seat-jitter .28s linear infinite; }
+.one-phone-table.is-over .gameplay-circle .portrait-illustration { animation: seat-gasp .5s cubic-bezier(.34,1.56,.64,1) both; }
+@keyframes seat-hop {
+  0%, 100% { transform: translateY(0) scale(1.06, .92); }
+  15% { transform: translateY(0) scale(1); }
+  45% { transform: translateY(-14px) rotate(-6deg); }
+  70% { transform: translateY(-4px) rotate(5deg); }
+  85% { transform: translateY(0) scale(1.08, .9); }
+}
+@keyframes seat-jitter { 25% { transform: translate(-2px, 1px) rotate(-4deg); } 75% { transform: translate(2px, -1px) rotate(4deg); } }
+@keyframes seat-gasp { 40% { transform: translateY(-18px) scale(1.12); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .one-phone-table .gameplay-circle .portrait-illustration { animation: none !important; } }
+.one-phone-restart { font-size: 15px; background: var(--paper); }
 
-@media (max-width: 640px) {
-  .one-phone-play { padding-top: 64px !important; }
-  .one-phone-timer [role="timer"] { font-size: 28px; }
+@media (max-width: 760px) {
+  .one-phone-name-input { font-size: 16px; }
+  .one-phone-table { padding: 16px 14px; }
+  .one-phone-table .turn-row { flex-wrap: wrap; }
+  .one-phone-table .turn-row .btn { width: 100%; min-width: 0; }
 }

@@ -20,6 +20,7 @@ export const WORD_CATEGORIES = [
   { id: "futbol", label: "Fútbol" },
   { id: "creadores_latam", label: "Creadores LATAM" },
   { id: "emociones", label: "Emociones" },
+  { id: "navidad", label: "Navidad" },
 ]
 
 export function wordCategoryLabel(id) {

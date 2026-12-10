@@ -64,6 +64,12 @@
 .avatar-option { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px; border: 3px solid transparent; border-radius: var(--radius-md); min-width: 0; }
 .avatar-option:hover { background: var(--cream-deep); }
 .avatar-option > span:nth-child(2) { font-size: 13px; font-weight: 900; text-transform: capitalize; }
+.avatar-option:disabled { opacity: .55; cursor: default; background: none; }
+.avatar-season { margin: 18px 0 8px; font-size: 14px; }
+.avatar-season strong { display: inline-block; margin-right: 6px; padding: 3px 10px; border-radius: var(--radius-pill); background: var(--mustard); border: 2px solid var(--ink); font-weight: 900; }
+.avatar-unlock { margin-top: 12px; padding: 12px 14px; border-radius: var(--radius-md); background: var(--cream-deep); font-size: 13px; line-height: 1.5; }
+.avatar-unlock p { margin: 0 0 10px; }
+.avatar-unlock p:last-child { margin: 8px 0 0; }
 .avatar-option[aria-pressed="true"] { background: var(--mustard); border-color: var(--ink); box-shadow: 0 4px 0 var(--ink); }
 .avatar-check { position: absolute; top: 5px; right: 5px; font-size: 13px; font-weight: 900; }
 /* Native dialogs provide focus containment, Escape and a backdrop. */

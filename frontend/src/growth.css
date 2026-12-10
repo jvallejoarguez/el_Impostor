@@ -17,6 +17,9 @@
 .invite-actions a { text-align: center; text-decoration: none; }
 .postgame-rating { width: 100%; max-width: 540px; margin: 24px 0; padding: 18px 12px; border-top: 2px solid #FFFFFF26; text-align: center; }
 .postgame-rating p { font-weight: 700; }
+.postgame-rating .helper-text { margin: 12px auto 0; max-width: 380px; font-weight: 400; font-size: 12px; }
+.postgame-rating .helper-text a { color: inherit; }
+.feedback-hint { width: 100%; max-width: 540px; margin: 24px auto 0; color: var(--soft); font-size: 14px; line-height: 1.6; text-align: center; }
 .postgame-rating > .text-button { margin-top: 14px; }
 .exit-survey { max-width: 540px; margin: 16px auto; padding: 16px 24px; background: var(--paper); border: 3px solid var(--ink); border-radius: var(--radius-lg); box-shadow: var(--shadow-hard); }
 .exit-survey button { margin: 6px 16px 6px 0; }

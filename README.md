@@ -6,7 +6,7 @@ Juego de palabras y deducción social en español para jugar con amigos desde el
 
 - Salas privadas de 3 a 16 personas; cada una ve su rol en su móvil. Se entra por enlace o QR, sin cuenta ni instalación.
 - Modo un solo móvil para pasarlo de mano en mano.
-- 400 palabras en 20 categorías, revisadas para España y Latinoamérica, y palabras propias.
+- 420 palabras en 21 categorías, revisadas para España y Latinoamérica, y palabras propias.
 - Modo streamer para Twitch y Discord.
 - Sin anuncios.
 

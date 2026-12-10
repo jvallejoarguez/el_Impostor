@@ -7,7 +7,7 @@ import { BetweenRoundScreen, VotingScreen, ResultsScreen } from './components/sc
 import { useGameSocket, WORKER_BASE } from './ws/useGameSocket.js'
 import { setMusic } from './audio/soundManager.js'
 import { useStreamerMode } from './streamerMode.js'
-import { captureCampaign, getAttribution, getMeasurementConsent, wasInvited, track } from './analytics.js'
+import { captureCampaign, getAttribution, getMeasurementConsent, wasInvited, track, clearInviteCodeFromUrl } from './analytics.js'
 import { useFeedback } from './components/feedback.jsx'
 import { readSession, clearSession, entryFromUrl, updateEntryUrl } from './session.js'
 import { ServerClockContext } from './ws/useServerCountdown.js'
@@ -57,6 +57,8 @@ export default function App() {
     updateEntryUrl(streamer ? '' : gameState.code)
     setPlayerName(myPlayer?.name || playerName)
   }, [gameState, phase, myPlayer?.name, playerName, streamer])
+  // Before the room loads (join form, connecting), an invitation's code is still in the address bar.
+  useEffect(() => { if (streamer && !gameState) clearInviteCodeFromUrl() }, [streamer, gameState, screen])
 
   const playerCount = gameState?.players.filter(p => p.connected !== false).length || 0
   const feedbackCategory = gameState?.rules?.wordCategories?.join('_') || category
@@ -178,7 +180,7 @@ export default function App() {
   }
 
   if (screen === 'local') {
-    return <Suspense fallback={null}><OnePhoneGame onExit={() => { updateEntryUrl(); setScreen('home') }}/></Suspense>
+    return <Suspense fallback={null}><OnePhoneGame category={category} onExit={() => { updateEntryUrl(); setScreen('home') }}/></Suspense>
   }
 
   if (screen === 'create') {
@@ -213,7 +215,7 @@ export default function App() {
     return (
       <main className="connection-screen screen-pad">
         <section className="card connection-card" aria-labelledby="connection-title">
-          <p className="eyebrow-text">Sala {roomCode}</p>
+          <p className="eyebrow-text">Sala {streamer ? '••••' : roomCode}</p>
           <h1 id="connection-title">{connectionState === 'failed' ? 'No hemos podido entrar' : 'Entrando en la sala…'}</h1>
           <p role={lastError ? 'alert' : 'status'}>{lastError || `Conectando como ${playerName}…`}</p>
           <button className="btn btn--primary btn--block" onClick={() => connect(roomCode, playerName)}>Reintentar conexión</button>

@@ -1,4 +1,5 @@
 import { normalizeWordCategories } from './wordCategories.js'
+import { cleanCustomWords } from '../../worker/src/gameLogic.js'
 
 // Impostors never outnumber the rest of the group: 1 with 3–4 players, 2 with 5–6, 3 from 7 up.
 export function maxImpostors(playerCount) {
@@ -7,10 +8,11 @@ export function maxImpostors(playerCount) {
 
 // One-phone mode: the whole game lives on this device, so dealing happens here
 // instead of in the room's Durable Object. Words already played this session are
-// skipped until the chosen categories run out.
-export function dealRound(words, { playerCount, impostors = 1, categories, used = [] }, random = Math.random) {
+// skipped until the chosen categories run out. Custom words have no hint, as in rooms.
+export function dealRound(words, { playerCount, impostors = 1, categories, used = [], custom = [], customOnly = false }, random = Math.random) {
   const selected = normalizeWordCategories(categories)
-  const pool = selected.includes('all') ? words : words.filter(item => selected.includes(item.category))
+  const own = cleanCustomWords(custom).map(word => ({ word, hint: null }))
+  const pool = own.length && customOnly ? own : [...(selected.includes('all') ? words : words.filter(item => selected.includes(item.category))), ...own]
   const fresh = pool.filter(item => !used.includes(item.word))
   const candidates = fresh.length ? fresh : pool.length ? pool : words
   const { word, hint } = candidates[Math.floor(random() * candidates.length)]

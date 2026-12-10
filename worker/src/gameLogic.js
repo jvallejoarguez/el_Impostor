@@ -23,6 +23,7 @@ export const WORD_CATEGORY_IDS = [
   'futbol',
   'creadores_latam',
   'emociones',
+  'navidad',
 ]
 
 const WORD_CATEGORY_SET = new Set(WORD_CATEGORY_IDS)
