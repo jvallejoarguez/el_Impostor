@@ -187,7 +187,15 @@ export class GameRoom {
     const attachedId = ws.deserializeAttachment?.()?.playerId
     if (attachedId && this.sessions.has(attachedId) && this.sessions.get(attachedId) !== ws) return
     const playerId = this._playerIdForWs(ws)
-    if (!playerId || !this.state) return
+    if (!this.state) return
+    if (!playerId) {
+      // Whoever was waiting has gone: an empty results room gets its full lifetime back.
+      if (this._isWaiting(ws)) {
+        try { ws.serializeAttachment({}) } catch {}
+        if (this._isDeserted()) await this._scheduleHousekeeping()
+      }
+      return
+    }
     this.sessions.delete(playerId)
     this.state = {
       ...this.state,
@@ -222,11 +230,26 @@ export class GameRoom {
   }
 
   // Lobby and results run no game timer, so their alarm hands the host role
-  // over after the grace period and expires rooms nobody is using.
+  // over after the grace period and expires rooms nobody is using. Results that
+  // everyone left reopen after the same grace period if someone is waiting.
   async _scheduleHousekeeping() {
     const players = this.state.players
     const hostAway = players.some(p => p.connected) && !players.some(p => p.connected && p.isOwner)
-    await this.ctx.storage.setAlarm(Date.now() + (hostAway ? OWNER_GRACE_MS : ROOM_TTL_MS))
+    const reopen = this._isDeserted() && this._waitingSockets().length > 0
+    await this.ctx.storage.setAlarm(Date.now() + (hostAway || reopen ? OWNER_GRACE_MS : ROOM_TTL_MS))
+  }
+
+  // Results with nobody left to press "play again".
+  _isDeserted() {
+    return this.state.phase === 'results' && !this.state.players.some(p => p.connected)
+  }
+
+  _isWaiting(ws) {
+    return ws.deserializeAttachment?.()?.waiting === true
+  }
+
+  _waitingSockets() {
+    return this.ctx.getWebSockets().filter(ws => this._isWaiting(ws))
   }
 
   _ensureOwner() {
@@ -326,6 +349,11 @@ export class GameRoom {
 
       case 'lobby':
       case 'results': {
+        if (this._isDeserted() && this._waitingSockets().length > 0) {
+          this._returnToLobby()
+          await this._scheduleHousekeeping()
+          break
+        }
         if (!this.state.players.some(p => p.connected) || this.ctx.getWebSockets().length === 0) {
           await this.ctx.storage.deleteAll()
           this.state = null
@@ -340,7 +368,7 @@ export class GameRoom {
 
   // ── Handlers ──────────────────────────────────────────────
 
-  async _handleJoin(ws, { name, code, playerId, avatarId, attribution, wasInvited, consent }) {
+  async _handleJoin(ws, { name, code, playerId, avatarId, attribution, wasInvited, consent, canWait }) {
     if (typeof playerId !== 'string' || !playerId || playerId.length > 100 ||
         typeof name !== 'string' || name.trim().length < 2 || name.trim().length > 16) {
       this._recordJoinRejected('invalid_join')
@@ -378,6 +406,15 @@ export class GameRoom {
 
     // New player
     if (this.state.phase !== 'lobby') {
+      // Clients that can wait keep the socket open until LOBBY_OPEN and then send
+      // JOIN again. Without a playerId attached they are not players: no seat, no
+      // STATE and no ROLE. The mark survives hibernation, so waiting costs nothing.
+      if (canWait === true) {
+        try { ws.serializeAttachment({ waiting: true }) } catch {}
+        ws.send(JSON.stringify({ type: 'WAITING', payload: {} }))
+        if (this._isDeserted()) await this._scheduleHousekeeping()
+        return
+      }
       this._recordJoinRejected('game_in_progress')
       ws.send(JSON.stringify({ type: 'ERROR', payload: { reason: 'game_in_progress', message: 'La partida ya ha empezado. Si ya estabas jugando, vuelve a la pestaña original. Si eres nuevo, pide al anfitrión que vuelva a la sala de espera al terminar.' } }))
       ws.close()
@@ -496,6 +533,17 @@ export class GameRoom {
   _handlePlayAgain() {
     if (this.state?.phase !== 'results') return
     if (!this.state.players.some(p => p.connected)) return
+    this._returnToLobby()
+  }
+
+  _handleBackToLobby(playerId) {
+    const player = this.state?.players.find(p => p.id === playerId)
+    if (!player?.isOwner || this.state.phase !== 'results') return
+    this._returnToLobby()
+  }
+
+  // The group keeps its seats and rules; whoever was waiting is then told to join.
+  _returnToLobby() {
     this.state = {
       ...INITIAL_STATE(this.state.code),
       players: this._lobbyPlayers(),
@@ -504,19 +552,9 @@ export class GameRoom {
       engagement: this.state.engagement,
     }
     this._broadcast()
-  }
-
-  _handleBackToLobby(playerId) {
-    const player = this.state?.players.find(p => p.id === playerId)
-    if (!player?.isOwner || this.state.phase !== 'results') return
-    this.state = {
-      ...INITIAL_STATE(this.state.code),
-      players: this._lobbyPlayers(),
-      rules: this.state.rules, // keep current rules
-      customWords: this.state.customWords,
-      engagement: this.state.engagement,
+    for (const ws of this._waitingSockets()) {
+      try { ws.send(JSON.stringify({ type: 'LOBBY_OPEN', payload: {} })) } catch {}
     }
-    this._broadcast()
   }
 
   // Connected players return to the lobby with the current host kept.

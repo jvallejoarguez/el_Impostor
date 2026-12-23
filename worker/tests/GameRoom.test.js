@@ -329,6 +329,120 @@ describe('reliability', () => {
   })
 })
 
+describe('waiting for a game in progress', () => {
+  // A newcomer whose client can wait; `enter` sends the JOIN again on the same socket.
+  async function arrive({ sockets, send }, id) {
+    let attachment
+    const ws = { send: vi.fn(), close: vi.fn(), serializeAttachment: v => { attachment = v }, deserializeAttachment: () => attachment }
+    sockets.push(ws)
+    ws.enter = () => send(ws, 'JOIN', { name: id, playerId: id, code: 'TEST', canWait: true })
+    await ws.enter()
+    return ws
+  }
+  const received = ws => ws.send.mock.calls.map(([raw]) => JSON.parse(raw).type)
+  async function finish({ room, players, send }) {
+    for (const ws of players) {
+      await send(ws, 'CAST_VOTE', { targetId: 'Ana' })
+      await send(ws, 'CONFIRM_VOTE')
+    }
+    expect(room.state.phase).toBe('results')
+  }
+  async function inResults() {
+    const game = await trio()
+    await toBetweenRound(game)
+    await game.room.alarm()
+    await finish(game)
+    return game
+  }
+
+  it('holds a newcomer without a seat, a turn or any game information, then lets them join', async () => {
+    const game = await trio()
+    const { room, players, send } = game
+    const rejected = vi.spyOn(room, '_recordJoinRejected')
+    await send(players[0], 'START_GAME')
+    const diego = await arrive(game, 'Diego')
+    await room.alarm(); await room.alarm()
+    for (const type of ['READY', 'SUBMIT_WORD', 'CAST_VOTE', 'PLAY_AGAIN', 'LEAVE']) await send(diego, type, { word: 'Hola', targetId: 'Ana' })
+    for (const [i, ws] of players.entries()) await send(ws, 'SUBMIT_WORD', { word: `Pista${i}` })
+    await room.alarm(); await room.alarm()
+    await finish(game)
+    expect(room.state.players.map(p => p.id)).toEqual(['Ana', 'Bruno', 'Clara'])
+    expect(room.state.wordHistory.map(w => w.playerId)).toEqual(['Ana', 'Bruno', 'Clara'])
+    expect(diego.send.mock.calls).toEqual([[JSON.stringify({ type: 'WAITING', payload: {} })]])
+    expect(diego.close).not.toHaveBeenCalled()
+
+    await send(players[1], 'PLAY_AGAIN')
+    expect(received(diego)).toEqual(['WAITING', 'LOBBY_OPEN'])
+    await diego.enter()
+    expect(room.state.players.map(p => p.id)).toEqual(['Ana', 'Bruno', 'Clara', 'Diego'])
+    expect(owner(room)).toBe('Ana')
+    expect(received(diego)).toEqual(['WAITING', 'LOBBY_OPEN', 'STATE'])
+    expect(rejected).not.toHaveBeenCalled()
+  })
+
+  it('also opens when the host returns to the lobby, but not for someone who stopped waiting', async () => {
+    const game = await inResults()
+    const { room, ctx, players, send, sockets } = game
+    const diego = await arrive(game, 'Diego')
+    const elena = await arrive(game, 'Elena')
+    ctx.storage.setAlarm.mockClear()
+    await room.webSocketClose(elena)
+    sockets.splice(sockets.indexOf(elena), 1)
+    expect(ctx.storage.setAlarm).not.toHaveBeenCalled()
+    await send(players[0], 'BACK_TO_LOBBY')
+    expect(received(diego)).toEqual(['WAITING', 'LOBBY_OPEN'])
+    expect(received(elena)).toEqual(['WAITING'])
+    expect(room.state.players).toHaveLength(3)
+  })
+
+  it('still finds the people waiting after the room hibernates', async () => {
+    const game = await inResults()
+    const diego = await arrive(game, 'Diego')
+    let hydration
+    const woken = new GameRoom({ ...game.ctx, blockConcurrencyWhile: fn => { hydration = fn() }, storage: { ...game.ctx.storage, get: async () => game.room.state } }, {})
+    await hydration
+    expect([...woken.sessions.keys()]).toEqual(['Ana', 'Bruno', 'Clara'])
+    await woken.webSocketMessage(game.players[0], JSON.stringify({ type: 'PLAY_AGAIN' }))
+    expect(received(diego)).toEqual(['WAITING', 'LOBBY_OPEN'])
+  })
+
+  it('rejects once, with the reason, whoever finds the room full or gone after waiting', async () => {
+    const game = await inResults()
+    const { room, players, send } = game
+    const rejected = vi.spyOn(room, '_recordJoinRejected')
+    room.state.rules.maxPlayers = 4
+    const [diego, elena, fran] = [await arrive(game, 'Diego'), await arrive(game, 'Elena'), await arrive(game, 'Fran')]
+    await send(players[0], 'PLAY_AGAIN')
+    await diego.enter()
+    await elena.enter()
+    expect(messages(elena, 'ERROR').at(-1).payload.reason).toBe('room_full')
+    expect(elena.close).toHaveBeenCalled()
+    room.state = null
+    await fran.enter()
+    expect(messages(fran, 'ERROR').at(-1).payload.reason).toBe('room_not_found')
+    expect(rejected.mock.calls).toEqual([['room_full'], ['room_not_found']])
+  })
+
+  it('reopens abandoned results for whoever waits, after the grace period', async () => {
+    const game = await inResults()
+    const { room, ctx, players } = game
+    for (const ws of players) await room.webSocketClose(ws)
+    expect(ctx.storage.setAlarm.mock.calls.at(-1)[0]).toBeGreaterThan(Date.now() + 25 * 60 * 1000)
+    const diego = await arrive(game, 'Diego')
+    expect(ctx.storage.setAlarm.mock.calls.at(-1)[0]).toBeLessThanOrEqual(Date.now() + 20000)
+    // Giving up restores the full lifetime, so the group can still come back.
+    await room.webSocketClose(diego)
+    expect(ctx.storage.setAlarm.mock.calls.at(-1)[0]).toBeGreaterThan(Date.now() + 25 * 60 * 1000)
+
+    const elena = await arrive(game, 'Elena')
+    await room.alarm()
+    expect(ctx.storage.deleteAll).not.toHaveBeenCalled()
+    expect(received(elena)).toEqual(['WAITING', 'LOBBY_OPEN'])
+    await elena.enter()
+    expect(room.state.players).toMatchObject([{ id: 'Elena', isOwner: true }])
+  })
+})
+
 describe('custom words and big rooms', () => {
   it('lets only the host set private custom words and plays from them', async () => {
     const { room, players, send } = await trio()

@@ -14,7 +14,7 @@ Medidas añadidas con el panel (sin reconstrucción histórica):
 |---|---|---|
 | `page_view` | Navegador, con consentimiento | Una carga de página mientras se acepta la medición, incluidas recargas. `path` es la página vista y `landing` conserva la entrada original. Sin parámetros ni rutas del panel. |
 | `client_error` | Navegador, con consentimiento | Tipos generales de error JavaScript, promesa rechazada o desconexión inesperada. No se envían mensajes, trazas ni contenido. Los errores globales se limitan a cinco por carga. |
-| `join_rejected` | Servidor | Entrada rechazada: datos inválidos, sala inexistente, partida en curso o sala llena. Sin atribución. |
+| `join_rejected` | Servidor | Entrada rechazada: datos inválidos, sala inexistente, partida en curso o sala llena. Esperar a que termine una partida no es un rechazo; `game_in_progress` solo llega de versiones antiguas de la web. Sin atribución. |
 | `server_error` | Servidor | Fallo al crear sala o abrir conexión. Sin atribución. No es un registro exhaustivo de todas las excepciones. |
 | `game_interrupted` | Servidor | Primera vez que una partida ya iniciada queda sin ningún jugador conectado antes de resultados. Puede recuperarse y terminar después. No modifica fases ni temporizadores. |
 
@@ -29,7 +29,7 @@ Los nuevos rechazos de JOIN incluyen `payload.reason` (`invalid_join`, `room_not
 ## Qué incorpora
 
 - Invitación por WhatsApp con texto según el número de personas que faltan; QR generado localmente, sin servicio externo. Los enlaces llevan el código y la fuente, de modo que entrar no exige transcribirlo.
-- Resultados compartidos enlazan a crear una nueva sala. Una sala terminada no acepta nuevos jugadores: enviar su código frustraba a los nuevos visitantes. «Jugar con otro grupo» conserva el nombre y abre la creación de una sala nueva.
+- Resultados compartidos enlazan a crear una nueva sala. Una sala terminada no acepta nuevos jugadores hasta que el grupo vuelve al lobby (quien llega antes espera): enviar su código frustraba a los nuevos visitantes. «Jugar con otro grupo» conserva el nombre y abre la creación de una sala nueva.
 - Pregunta de valoración opcional bajo las acciones del resultado, como máximo una vez cada 24 horas por navegador si acepta la medición; sin aceptación, el límite funciona en memoria durante la carga de la página. Las preferencias y la disponibilidad del almacenamiento pueden reducir el número de preguntas. «Otra partida» sigue siendo la acción principal.
 - Acceso a problemas, ideas y palabras desde todas las pantallas. Al salir explícitamente de la primera sala tras al menos 20 segundos sin jugar, se ofrece una pregunta opcional en el inicio; no bloquea la salida. También se limita a una al día con consentimiento y a una por carga de página sin él.
 - Confirmación solo después de guardar la opinión; errores recuperables y reintentos con el mismo identificador para evitar duplicados.
@@ -84,7 +84,7 @@ Comprobación real en `juegoimpostor.app`: cero eventos y almacenamiento opciona
 | `game_finished` | Servidor | Primera transición de cada partida a resultados. |
 | `game_repeated` | Servidor | Partida iniciada en una sala que ya terminó al menos otra. Pulsar «Otra partida» no basta. |
 | `share_invite` | Navegador | Acción de compartir/copiar o abrir WhatsApp. No prueba recepción ni entrada. |
-| `join_attempt`, `join_failed` | Navegador | Intentos y errores de entrada. Los errores pueden repetirse al reintentar. |
+| `join_attempt`, `join_failed` | Navegador | Intentos y errores de entrada. Los reintentos automáticos cuentan un solo error; pulsar «Reintentar conexión» puede sumar otro. Esperar a que termine una partida no es un error. |
 | `lobby_left` | Navegador | Salida mediante el botón de la sala; no incluye cierres de pestaña o pérdida de red. |
 | `app_waitlist` | Navegador, con consentimiento | Toque en «La quiero en Android / iPhone» de la portada (`method`: `android` o `ios`). Es una prueba de interés: no existe app ni se recoge correo, y la respuesta lo dice. Comparar con visitas consentidas, no con partidas. |
 

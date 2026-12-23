@@ -210,6 +210,20 @@ export default function App() {
     )
   }
 
+  if (connectionState === 'waiting') {
+    return (
+      <main className="connection-screen screen-pad">
+        <section className="card connection-card" aria-labelledby="connection-title">
+          <p className="eyebrow-text">Sala {streamer ? '••••' : roomCode}</p>
+          <h1 id="connection-title">Partida en curso</h1>
+          <p role="status">Entrarás automáticamente como {playerName} cuando el grupo termine y vuelva a la sala. Deja esta pantalla abierta.</p>
+          <p className="helper-text">¿Ya estabas jugando? Vuelve a la pestaña donde empezaste.</p>
+          <button className="btn btn--ghost btn--block" onClick={handleLeaveRoom}>Cancelar espera</button>
+        </section>
+      </main>
+    )
+  }
+
   // From here on, we need gameState
   if (!gameState) {
     return (

@@ -35,6 +35,7 @@ export function useGameSocket() {
   const timersRef = useRef({})
   const retriesRef = useRef(0)
   const hadStateRef = useRef(false)
+  const failureTrackedRef = useRef(false)
   const openRef = useRef(null)
   const resumeRef = useRef(null)
 
@@ -72,6 +73,13 @@ export function useGameSocket() {
     setConnectionState('disconnected')
   }, [closeSocket, stopTimers])
 
+  // Automatic retries belong to the same entry attempt, so they count once.
+  function trackJoinFailed(method) {
+    if (failureTrackedRef.current) return
+    failureTrackedRef.current = true
+    track('join_failed', { method })
+  }
+
   function openConnection() {
     const connection = connectionRef.current
     if (!connection) return
@@ -103,20 +111,27 @@ export function useGameSocket() {
       }, 5000)
     }
 
-    // Includes opening the socket and waiting for JOIN to be accepted.
-    timersRef.current.join = setTimeout(() => {
-      if (wsRef.current !== ws || joined) return
-      // A slow reconnect is not a failed entry; keep the two apart in the report.
-      if (hadStateRef.current) track('client_error', { method: 'reconnect_timeout' })
-      else track('join_failed', { method: 'timeout' })
-      setLastError('La conexión está tardando. Puedes reintentarlo o volver a la entrada.')
-      try { ws.close() } catch {}
-    }, 12000)
+    const expectJoin = () => {
+      clearTimeout(timersRef.current.join)
+      timersRef.current.join = setTimeout(() => {
+        if (wsRef.current !== ws || joined) return
+        // A slow reconnect is not a failed entry; keep the two apart in the report.
+        if (hadStateRef.current) track('client_error', { method: 'reconnect_timeout' })
+        else trackJoinFailed('timeout')
+        setLastError('La conexión está tardando. Puedes reintentarlo o volver a la entrada.')
+        try { ws.close() } catch {}
+      }, 12000)
+    }
+    // canWait: mid-game the server answers WAITING and keeps us until LOBBY_OPEN.
+    const sendJoin = () => {
+      const consent = getMeasurementConsent()
+      return send('JOIN', { ...connection, canWait: true, ...(consent ? { consent, attribution: getAttribution(), wasInvited: wasInvited() } : {}) })
+    }
+    expectJoin() // includes opening the socket
 
     ws.onopen = () => {
       if (wsRef.current !== ws) return
-      const consent = getMeasurementConsent()
-      if (!send('JOIN', { ...connection, ...(consent ? { consent, attribution: getAttribution(), wasInvited: wasInvited() } : {}) })) return
+      if (!sendJoin()) return
       ping()
       timersRef.current.heartbeat = setInterval(keepAlive, 20000)
       timersRef.current.watchdog = setInterval(() => {
@@ -146,13 +161,27 @@ export function useGameSocket() {
         setGameState(msg.payload)
         if (['lobby', 'countdown'].includes(msg.payload.phase)) setMyRole(null)
         saveSession({ code: connection.code, name: player.name })
+      } else if (msg.type === 'WAITING') {
+        clearTimeout(timersRef.current.join)
+        retriesRef.current = 0
+        // Also reached by someone who lost their seat and returns mid-game.
+        hadStateRef.current = false
+        setGameState(null)
+        setMyRole(null)
+        setLastError(null)
+        setConnectionState('waiting')
+        saveSession({ code: connection.code, name: connection.name }) // a reload keeps waiting
+      } else if (msg.type === 'LOBBY_OPEN') {
+        expectJoin()
+        setConnectionState('connecting')
+        sendJoin()
       } else if (msg.type === 'ROLE') {
         setMyRole(msg.payload)
       } else if (msg.type === 'ERROR') {
         setLastError(msg.payload?.message || 'No se ha podido entrar en la sala.')
         if (!joined) {
           const reason = msg.payload?.reason
-          track('join_failed', { method: ['room_not_found', 'game_in_progress', 'room_full', 'invalid_join'].includes(reason) ? reason : 'rejected' })
+          trackJoinFailed(['room_not_found', 'game_in_progress', 'room_full', 'invalid_join'].includes(reason) ? reason : 'rejected')
           connectionRef.current = null
           stopTimers()
           closeSocket()
@@ -198,6 +227,7 @@ export function useGameSocket() {
     setMyId(playerId)
     retriesRef.current = 0
     hadStateRef.current = false
+    failureTrackedRef.current = false
     clockRef.current.reset()
     setGameState(null)
     setMyRole(null)
