@@ -1,6 +1,7 @@
 import React from 'react'
 import { Logo, useIsMobile } from './primitives.jsx'
 import { wordCategoriesLabel } from '../wordCategories.js'
+import { HOME_FAQ } from '../homeFaq.js'
 import { AvatarPickerButton } from './avatar-picker.jsx'
 import { readAvatarPreference, saveAvatarPreference } from '../avatarPreferences.js'
 import { seasonalAvatarsOpen, seasonalAvatarsSoon } from '../../../shared/avatars.js'
@@ -32,8 +33,8 @@ function HomeScreen({ mode, error, creating, category, initialName, onCreateRoom
     <header className="club-masthead"><a href="/" className="club-monogram" aria-label="El Impostor, inicio"><img src="/favicon.svg" alt="" width="52" height="52"/></a><a href="/como-jugar/">Reglas</a></header>
     <section className="home-hero" aria-labelledby="home-title">
       <div className="home-intro">
-      <h1 id="home-title" className="home-brand"><span className="sr-only">El Impostor online: juego de palabras con amigos</span><span aria-hidden="true"><Logo size={isMobile ? 0.62 : 1}/></span></h1>
-      <p className="home-tagline">Juega al impostor online con un solo móvil o en sala. Todos reciben la misma palabra menos el impostor. Dad pistas por turnos y votad quién es.</p>
+      <h1 id="home-title" className="home-brand"><span className="sr-only">El Impostor: juego del impostor online con amigos</span><span aria-hidden="true"><Logo size={isMobile ? 0.62 : 1}/></span></h1>
+      <p className="home-tagline">El juego del impostor, con un solo móvil o en sala online. Todos reciben la misma palabra menos el impostor. Dad pistas por turnos y votad quién es.</p>
       <ul className="home-benefits"><li>3–16 jugadores</li><li>Gratis</li><li>Sin registro</li></ul>
       <div className="home-actions">
         <button className="btn btn--primary btn--lg" onClick={onCreateRoom}>＋ Crear sala</button>
@@ -47,9 +48,13 @@ function HomeScreen({ mode, error, creating, category, initialName, onCreateRoom
     <section className="card club-how" aria-labelledby="how-title"><h2 id="how-title">Cómo se juega</h2><ol className="home-steps"><li><strong>Recibe tu palabra.</strong><span>Todos tienen la misma, menos el impostor.</span></li><li><strong>Da una pista.</strong><span>Una palabra por turno, sin decir la palabra secreta.</span></li><li><strong>Votad.</strong><span>Comentad las pistas y votad a quién creéis que es el impostor.</span></li></ol></section>
     <AppWaitlist/>
     <section className="home-about" aria-labelledby="about-title">
-      <h2 id="about-title">El Impostor online, gratis y sin instalar</h2>
+      <h2 id="about-title">Juego del impostor online, gratis y sin instalar</h2>
       <p>Juega al impostor online gratis, sin registro ni descargas. El Impostor es un juego de palabras y deducción social para jugar con amigos desde el navegador: crea una sala privada, comparte el enlace y descubre quién no conoce la palabra secreta antes de que consiga engañar al grupo. ¿Estáis juntos con un solo móvil? También podéis pasároslo para que cada uno vea su palabra en privado y jugar en voz alta.</p>
       <p>El anfitrión puede combinar 21 categorías y 420 palabras con pistas, como {HOME_CATEGORY_LINKS.map(([slug, label], i) => <React.Fragment key={slug}>{i ? (i === HOME_CATEGORY_LINKS.length - 1 ? ' y ' : ', ') : ''}<a href={`/palabras-para-el-impostor/${slug}/`}>{label}</a></React.Fragment>)}.</p>
+    </section>
+    <section className="home-faq" aria-labelledby="faq-title">
+      <h2 id="faq-title">Preguntas frecuentes</h2>
+      {HOME_FAQ.map(([question, answer]) => <details key={question}><summary>{question}</summary><p>{answer}</p></details>)}
     </section>
     <FeedbackHint/>
     <nav className="home-seo-links" aria-label="Guías de El Impostor"><a href="/como-jugar/">Cómo jugar</a><a href="/palabras-para-el-impostor/">Palabras y categorías</a><a href="/juego-impostor-online/">Jugar online con amigos</a><a href="/que-decir-si-eres-el-impostor/">Qué decir si eres el impostor</a><a href="/jugar-en-discord-y-twitch/">Discord y Twitch</a><a href="/juegos-para-navidad/">Juegos para Navidad</a></nav>

@@ -6,6 +6,7 @@ Datos clave:
 
 - Gratis, sin descargas y sin registro. Funciona en el navegador del móvil y del ordenador.
 - Salas privadas online de 3 a 16 jugadores; cada persona ve su papel en su propio dispositivo.
+- Modo de un solo móvil para jugar en persona, de 3 a 16 jugadores: el móvil pasa de mano en mano, cada persona ve su palabra en privado y se vota en voz alta. Permite dos impostores a partir de 5 jugadores y tres a partir de 7.
 - 420 palabras en 21 categorías (animales, comida, lugares, fútbol, streamers, youtubers, videojuegos, cine y series, música…), revisadas para España y Latinoamérica, de fáciles a difíciles.
 - El anfitrión puede escribir palabras propias (hasta 100) y elegir si el impostor recibe una pista.
 - Modo streamer para Twitch y Discord: oculta el código de la sala y el rol del jugador en pantalla.

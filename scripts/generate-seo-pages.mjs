@@ -9,7 +9,8 @@ const WORDS_PATH = path.join(ROOT, 'worker', 'src', 'words.json')
 const RELATED_PATH = path.join(ROOT, 'scripts', 'related-words.json')
 const BASE_URL = 'https://juegoimpostor.app'
 const LAST_MODIFIED = '2026-10-15'
-// Home, the hub and the generated guides changed with the Navidad category and its landing page.
+const HOME_MODIFIED = '2026-12-23'
+// The hub and the generated guides changed with the Navidad category and its landing page.
 const GUIDES_MODIFIED = '2026-11-18'
 const CHECK_ONLY = process.argv.includes('--check')
 
@@ -1186,7 +1187,7 @@ async function main() {
   await emit(path.join('juegos-para-navidad', 'index.html'), christmasPage(wordsByCategory.get('navidad')))
 
   const staticUrls = [
-    { loc: '/', modified: GUIDES_MODIFIED },
+    { loc: '/', modified: HOME_MODIFIED },
     // Hand-written pages, untouched since the October review.
     { loc: '/juego-impostor-online/', modified: LAST_MODIFIED },
     { loc: '/como-jugar/', modified: LAST_MODIFIED },
