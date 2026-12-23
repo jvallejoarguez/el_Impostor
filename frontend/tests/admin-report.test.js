@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { summarizeReport, splitPeriod, weekdayAverages, replyMailto } from '../src/admin/report.js'
+import { summarizeReport, splitPeriod, mergeHistory, groupDaily, reportCsv, weekdayAverages, replyMailto } from '../src/admin/report.js'
 
 describe('private dashboard measures', () => {
   it('keeps diagnostics distinct and separates JavaScript errors from disconnections', () => {
@@ -58,6 +58,36 @@ describe('private dashboard measures', () => {
     expect(week.current.reports.map(row => row.day)).toEqual(['2026-10-24', '2026-10-25', '2026-10-26', '2026-10-27', '2026-10-28', '2026-10-29', '2026-10-30'])
     expect(week.previous.reports.at(-1).day).toBe('2026-10-23')
     expect(splitPeriod(report, 30).previous).toBeNull()
+  })
+  it('puts archived days before the live window, fills gaps and lets live days win', () => {
+    const live = { generatedAt: 'now', reports: [{ day: '2026-12-24', counters: [], feedback: [] }, { day: '2026-12-23', counters: [{ event: 'visit', count: 1 }], feedback: [{ id: 'a' }] }] }
+    const merged = mergeHistory(live, { days: [{ day: '2026-12-23', counters: [{ event: 'visit', count: 99 }] }, { day: '2026-12-20', counters: [{ event: 'visit', count: 4 }] }] })
+    expect(merged.reports.map(row => row.day).sort()).toEqual(['2026-12-20', '2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24'])
+    expect(summarizeReport(splitPeriod(merged, Infinity).current).totals.visit).toBe(5)
+    expect(splitPeriod(merged, Infinity).previous).toBeNull()
+    expect(mergeHistory(live, { days: [] }).reports).toEqual(live.reports)
+  })
+  it('draws long periods by week ending today or by calendar month without losing activity', () => {
+    const days = length => Array.from({ length }, (_, i) => ({ day: new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10), visit: 1 }))
+    expect(groupDaily(days(30))).toMatchObject({ unit: 'day', rows: { length: 30 } })
+    const weeks = groupDaily(days(90))
+    expect(weeks.unit).toBe('week')
+    expect(weeks.rows.map(row => row.visit)).toEqual([6, ...Array(12).fill(7)])
+    const months = groupDaily(days(365))
+    expect(months.unit).toBe('month')
+    expect(months.rows.map(row => row.visit)).toEqual([31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31])
+  })
+  it('exports every counter by day and leaves opinions out of the CSV', () => {
+    const csv = reportCsv({ reports: [
+      { day: '2026-12-24', counters: [{ event: 'page_view', path: '/a"b', count: 2 }], feedback: [{ comment: 'OPINION', email: 'ana@ejemplo.es' }] },
+      { day: '2026-12-23', counters: [{ event: 'visit', source: 'google', count: 3 }], feedback: [] },
+    ] })
+    const lines = csv.trim().split('\r\n')
+    expect(lines).toHaveLength(3)
+    expect(lines[0]).toMatch(/^"day";"event";"count";"source"/)
+    expect(lines[1]).toMatch(/^"2026-12-23";"visit";"3";"google"/)
+    expect(lines[2]).toContain('"/a""b"')
+    expect(csv).not.toMatch(/OPINION|ana@/)
   })
   it('groups visit sources, invited joins and ratings', () => {
     const result = summarizeReport({ reports: [{ day: '2026-10-05', counters: [

@@ -3,7 +3,7 @@
 const WORKER = 'https://el-impostor-worker-production.jvallejoarguez.workers.dev'
 export async function onRequest({ request, env }) {
   const url = new URL(request.url)
-  if (!/^\/admin-panel\/api\/(login|logout|session|report)$/.test(url.pathname)) {
+  if (!/^\/admin-panel\/api\/(login|logout|session|report|history)$/.test(url.pathname)) {
     return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } })
   }
   const headers = new Headers()

@@ -2,17 +2,41 @@ import { cleanEvent, cleanFeedback } from '../../shared/engagement.js'
 
 export const RETENTION_DAYS = 30
 const DAY = 86400000
+const HISTORY = 'history' // Same class, single object: anonymous daily totals kept after the day itself expires.
 export const dayKey = (time = Date.now()) => new Date(time).toISOString().slice(0, 10)
 export const engagementStub = (env, day = dayKey()) => env.ENGAGEMENT.get(env.ENGAGEMENT.idFromName(day))
 
 // One object per UTC day; it is independent of game rooms and their alarms.
 export class Engagement {
-  constructor(ctx) {
+  constructor(ctx, env) {
     this.ctx = ctx
+    this.env = env
     this.rates = new Map()
   }
 
-  async alarm() { await this.ctx.storage.deleteAll() }
+  // Opinions, e-mails and event ids never outlive RETENTION_DAYS; only the day's counters move to the history.
+  async alarm() {
+    const { storage } = this.ctx
+    // Days opened before the `day` key existed are dated from their alarm, which fires at day + RETENTION_DAYS.
+    const day = await storage.get('day') || dayKey(Date.now() - RETENTION_DAYS * DAY)
+    const counters = [...(await storage.list({ prefix: 'count:' })).values()]
+    try {
+      if (counters.length) {
+        const response = await engagementStub(this.env, HISTORY).fetch(new Request('https://internal/archive', { method: 'POST', body: JSON.stringify({ day, counters }) }))
+        if (!response.ok) throw new Error('History unavailable')
+      }
+      await storage.deleteAll()
+    } catch {
+      // Keep only the counters and retry in an hour; everything personal still goes on time.
+      console.warn('Engagement history pending', day)
+      await storage.put('day', day)
+      await storage.setAlarm(Date.now() + 3600000)
+      for (const prefix of ['feedback:', 'seen:']) {
+        let keys
+        while ((keys = [...(await storage.list({ prefix, limit: 128 })).keys()]).length) await storage.delete(keys)
+      }
+    }
+  }
 
   async fetch(request) {
     const url = new URL(request.url)
@@ -20,6 +44,21 @@ export class Engagement {
       const counters = await this.ctx.storage.list({ prefix: 'count:' })
       const feedback = await this.ctx.storage.list({ prefix: 'feedback:' })
       return Response.json({ counters: [...counters.values()], feedback: [...feedback.values()] })
+    }
+    if (url.pathname === '/archive') {
+      const { day, counters } = await request.json()
+      const rows = counters.map(row => Object.fromEntries(Object.entries(row).filter(([, value]) => value)))
+      // Storage rejects values over 2 MB, so a very busy day spans several keys. Rewriting a day is idempotent.
+      for (let i = 0; i < rows.length; i += 1000) await this.ctx.storage.put(`day:${day}:${String(i).padStart(6, '0')}`, rows.slice(i, i + 1000))
+      return Response.json({ ok: true })
+    }
+    if (url.pathname === '/history') {
+      const days = new Map()
+      for (const [key, rows] of await this.ctx.storage.list({ prefix: 'day:' })) {
+        const day = key.slice(4, 14)
+        days.set(day, [...(days.get(day) || []), ...rows])
+      }
+      return Response.json({ days: [...days].map(([day, counters]) => ({ day, counters })) })
     }
     const { data, trusted = false, ip = 'unknown' } = await request.json()
     const isFeedback = url.pathname === '/feedback'
@@ -45,7 +84,10 @@ export class Engagement {
       const usageKey = isFeedback ? 'feedbackCount' : trusted ? 'serverEventCount' : 'eventCount'
       const usage = await storage.get(usageKey) || 0
       if (usage >= (isFeedback ? 500 : 20000)) return Response.json({ error: 'Prueba de nuevo mañana.' }, { status: 429 })
-      if (!await storage.getAlarm()) await storage.setAlarm((Math.floor(Date.now() / DAY) + RETENTION_DAYS) * DAY)
+      if (!await storage.getAlarm()) {
+        await storage.put('day', dayKey())
+        await storage.setAlarm((Math.floor(Date.now() / DAY) + RETENTION_DAYS) * DAY)
+      }
       if (isFeedback) {
         await storage.put(key, { ...value, receivedAt: new Date().toISOString() })
       } else {
@@ -132,3 +174,6 @@ export async function readEngagementReport(env, days) {
   }
   return { retentionDays: RETENTION_DAYS, generatedAt: new Date(now).toISOString(), measurementVersion: 'admin-v1', reports }
 }
+
+// Days older than the retention window. Streamed as is: years of totals would be slow to parse here.
+export const readEngagementHistory = env => engagementStub(env, HISTORY).fetch('https://internal/history')

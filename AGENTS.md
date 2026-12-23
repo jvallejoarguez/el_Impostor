@@ -136,6 +136,7 @@ Call `play(name)` from `soundManager.js`. Effects are synthesised with Web Audio
 - Optional acquisition, event deduplication and persisted feedback-prompt keys must never be read or written before acceptance. Missing, invalid or expired consent fails closed; necessary game storage remains available.
 - JOIN may include `consent`, `attribution`, and `wasInvited` only after acceptance. Read the current preference on reconnect, never cache marketing metadata with connection credentials.
 - Keep room `engagement` metadata out of public STATE. No-consent counters use `source=unattributed`. `/events` requires a valid versioned receipt; voluntary `/feedback` does not depend on analytics consent.
-- Retention of 30 days applies to Engagement only. GameRoom has no inactive-room deletion yet; do not promise otherwise.
+- Engagement keeps opinions, e-mails, event ids and consent receipts for at most 30 days. When a day expires, its alarm moves only the aggregated counters to the `history` object, which has no expiry. Never archive anything else there; the public policy promises it.
+- That retention applies to Engagement only. GameRoom has no inactive-room deletion yet; do not promise otherwise.
 - Public policy: `frontend/public/privacidad/index.html`. Public contact: mail@jvallejo.dev (Cloudflare Email Routing on the jvallejo.dev zone, forwards to the account Gmail). Never publish the Gmail address. The public author name is the alias `jvallejo.dev`; the legal name Javier Vallejo appears only once, in the policy's controller section (GDPR identity requirement). Use the alias in all other copy.
 - Fonts are self-hosted under `frontend/public/fonts/`, with OFL licenses. Do not reintroduce automatic third-party font requests.

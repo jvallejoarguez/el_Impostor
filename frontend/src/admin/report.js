@@ -43,7 +43,43 @@ export function summarizeReport(report, excludeTests = true) {
   }
 }
 
-// The server keeps 30 days: the dashboard reads them once and compares each period with the one before it.
+// Adds the archived days (counters only) before the live 30-day window, filling the days without activity.
+export function mergeHistory(report, { days }) {
+  const live = report.reports.map(row => row.day).sort()[0]
+  const archived = new Map(days.filter(row => row.day < live).map(row => [row.day, row.counters]))
+  const older = []
+  for (let time = Date.parse([...archived.keys()].sort()[0]); time < Date.parse(live); time += 86400000) {
+    const day = new Date(time).toISOString().slice(0, 10)
+    older.push({ day, counters: archived.get(day) || [], feedback: [] })
+  }
+  return { ...report, hasHistory: true, reports: [...older, ...report.reports] }
+}
+
+// Long periods are drawn by week or calendar month; daily values stay in the table and the CSV.
+export function groupDaily(daily) {
+  if (daily.length <= 31) return { unit: 'day', rows: daily }
+  const unit = daily.length <= 180 ? 'week' : 'month'
+  const groups = new Map()
+  daily.forEach((row, i) => {
+    // Weeks are blocks of seven days that end today, so the last bar is always comparable.
+    const key = unit === 'month' ? row.day.slice(0, 7) : Math.floor((daily.length - 1 - i) / 7)
+    const group = groups.get(key) || { day: row.day }
+    for (const [event, count] of Object.entries(row)) if (event !== 'day') group[event] = (group[event] || 0) + count
+    groups.set(key, group)
+  })
+  return { unit, rows: [...groups.values()] }
+}
+
+const CSV_COLUMNS = ['event', 'count', 'source', 'medium', 'campaign', 'content', 'landing', 'path', 'method', 'wasInvited', 'phase', 'version', 'errorName', 'script', 'line', 'column']
+// Semicolons and a BOM open directly in columns in a Spanish Excel. Opinions are left out: they expire after 30 days.
+export function reportCsv(report) {
+  const cell = value => `"${String(value ?? '').replaceAll('"', '""')}"`
+  const rows = [...report.reports].sort((a, b) => a.day.localeCompare(b.day))
+    .flatMap(({ day, counters }) => counters.map(row => [day, ...CSV_COLUMNS.map(key => row[key])]))
+  return `\ufeff${[['day', ...CSV_COLUMNS], ...rows].map(row => row.map(cell).join(';')).join('\r\n')}\r\n`
+}
+
+// The dashboard reads the available days once and compares each period with the one before it.
 export function splitPeriod(report, days) {
   const sorted = [...report.reports].sort((a, b) => a.day.localeCompare(b.day))
   const previous = sorted.length >= days * 2 ? sorted.slice(-days * 2, -days) : null

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import worker from '../src/index.js'
-import { Engagement, recordRoomEvent } from '../src/Engagement.js'
+import { Engagement, readEngagementHistory, recordRoomEvent } from '../src/Engagement.js'
 import { cleanFeedback } from '../../shared/engagement.js'
 
 function setup() {
@@ -12,12 +12,13 @@ function setup() {
       const storage = {
         get: async key => structuredClone(values.get(key)),
         put: async (key, value) => values.set(key, structuredClone(value)),
-        list: async ({ prefix }) => new Map([...values].filter(([key]) => key.startsWith(prefix))),
+        delete: async keys => { for (const key of [keys].flat()) values.delete(key) },
+        list: async ({ prefix, limit = Infinity }) => new Map([...values].filter(([key]) => key.startsWith(prefix)).slice(0, limit)),
         getAlarm: async () => alarm, setAlarm: async value => { alarm = value },
         deleteAll: async () => values.clear(),
         transaction: fn => { const work = queue.then(() => fn(storage)); queue = work.catch(() => {}); return work },
       }
-      const object = new Engagement({ storage })
+      const object = new Engagement({ storage }, env)
       objects.set(day, { object, values, storage })
     }
     return { fetch: request => objects.get(day).object.fetch(typeof request === 'string' ? new Request(request) : request) }
@@ -71,6 +72,55 @@ describe('engagement ingestion and private reports', () => {
     expect(await storage.getAlarm()).toBeGreaterThan(Date.now() + 28 * 86400000)
     await object.alarm()
     expect(values.size).toBe(0)
+  })
+
+  it('moves only the anonymous counters to the history when a day expires', async () => {
+    const { env, post, objects } = setup()
+    const today = new Date().toISOString().slice(0, 10)
+    await post('/events', event()); await post('/events', event())
+    await post('/feedback', { id: crypto.randomUUID(), kind: 'idea', comment: 'OPINION_TEXT', email: 'ana@ejemplo.es' })
+    const { object, values } = objects.get(today)
+    await object.alarm()
+    expect(values.size).toBe(0)
+    await object.alarm() // A repeated alarm must not blank the archived day.
+    const history = await (await readEngagementHistory(env)).json()
+    expect(history.days).toEqual([{ day: today, counters: [{ event: 'visit', source: 'instagram', medium: 'none', campaign: 'impostor', content: 'clip01', landing: '/', count: 2 }] }])
+    const stored = JSON.stringify([...objects.get('history').values])
+    for (const secret of ['OPINION_TEXT', 'ana@ejemplo.es', 'consent']) expect(stored).not.toContain(secret)
+  })
+
+  it('dates days opened before the history existed and splits very busy ones', async () => {
+    vi.useFakeTimers(); vi.setSystemTime(new Date('2026-12-24T00:00:01Z'))
+    try {
+      const { env, objects } = setup()
+      env.ENGAGEMENT.get('2026-11-24')
+      const { object, values } = objects.get('2026-11-24')
+      for (let i = 0; i < 2500; i++) values.set(`count:${i}`, { event: 'visit', campaign: `c${i}`, count: 1 })
+      await object.alarm()
+      expect(objects.get('history').values.size).toBe(3)
+      const { days } = await (await readEngagementHistory(env)).json()
+      expect(days.map(row => [row.day, row.counters.length])).toEqual([['2026-11-24', 2500]])
+    } finally { vi.useRealTimers() }
+  })
+
+  it('deletes personal data on time and retries when the history is unavailable', async () => {
+    const warning = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { env, post, objects } = setup()
+    const today = new Date().toISOString().slice(0, 10)
+    await post('/events', event())
+    await post('/feedback', { id: crypto.randomUUID(), kind: 'idea', comment: 'Idea', email: 'ana@ejemplo.es' })
+    const { object, values, storage } = objects.get(today)
+    const get = env.ENGAGEMENT.get
+    env.ENGAGEMENT.get = () => ({ fetch: async () => { throw new Error('offline') } })
+    await object.alarm()
+    expect([...values.keys()].filter(key => /^(feedback|seen):/.test(key))).toEqual([])
+    expect([...values.keys()].some(key => key.startsWith('count:'))).toBe(true)
+    expect(await storage.getAlarm()).toBeLessThanOrEqual(Date.now() + 3600000)
+    env.ENGAGEMENT.get = get
+    await object.alarm()
+    expect(values.size).toBe(0)
+    expect((await (await readEngagementHistory(env)).json()).days[0]).toMatchObject({ day: today, counters: [{ count: 1 }] })
+    warning.mockRestore()
   })
 
   it('rejects forged game counts, bad origins, malformed and oversized input', async () => {

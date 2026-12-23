@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { test, expect } from '@playwright/test'
 
 const password = 'local-browser-admin-test-only-key-32-characters'
@@ -27,6 +28,9 @@ test('admin requires a private session, handles filters safely and revokes acces
   await page.getByRole('button', { name: '30 días' }).click()
   await expect(page.getByRole('button', { name: '30 días' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('button', { name: '↻ Actualizar' })).toBeEnabled()
+  await page.getByRole('button', { name: 'Todo', exact: true }).click()
+  await expect(page.getByText(/Histórico guardado desde el/)).toBeVisible()
+  await page.getByRole('button', { name: '30 días' }).click()
   await page.getByRole('button', { name: 'Jugadores', exact: true }).click()
   await page.getByRole('group', { name: /por día/ }).first().press('ArrowLeft')
   await expect(page.locator('.chart-tooltip')).toContainText('Entradas a salas')
@@ -59,4 +63,43 @@ test('feedback is rendered as text and an expired session clears the report', as
   await page.getByRole('button', { name: '↻ Actualizar' }).click()
   await expect(page.getByLabel('Clave privada')).toBeVisible()
   await expect(page.getByText(comment, { exact: true })).toHaveCount(0)
+})
+
+test('long periods read the history and the CSV downloads every counter without opinions', async ({ page }, testInfo) => {
+  const day = offset => new Date(Date.UTC(2026, 11, 23 - offset)).toISOString().slice(0, 10)
+  const counters = n => [{ event: 'visit', source: 'google', medium: 'organic', count: n }, { event: 'game_started', count: n }, { event: 'game_finished', count: n }]
+  let historyCalls = 0
+  await page.route('**/admin-panel/api/session', route => route.fulfill({ json: { authenticated: true } }))
+  await page.route('**/admin-panel/api/report?**', route => route.fulfill({ json: { retentionDays: 30, generatedAt: '2026-12-23T21:00:00Z', reports: Array.from({ length: 30 }, (_, i) => ({ day: day(i), counters: counters(2), feedback: i ? [] : [{ id: 'f', kind: 'idea', comment: 'Opinión privada', email: 'ana@ejemplo.es', receivedAt: '2026-12-23T10:00:00Z' }] })) } }))
+  await page.route('**/admin-panel/api/history', route => { historyCalls++; return route.fulfill({ json: { days: Array.from({ length: 370 }, (_, i) => ({ day: day(30 + i), counters: counters(1) })) } }) })
+  await page.goto('/admin-panel/')
+  const visits = page.locator('.metric', { hasText: 'Visitas' }).locator('strong')
+  await expect(visits).toHaveText('14')
+  expect(historyCalls).toBe(0)
+  await page.getByRole('button', { name: '90 días' }).click()
+  await expect(visits).toHaveText('120')
+  await expect(page.getByRole('heading', { name: 'Actividad por semanas' })).toBeVisible()
+  await page.getByRole('button', { name: '1 año' }).click()
+  await expect(visits).toHaveText('395')
+  await expect(page.getByRole('heading', { name: 'Actividad por meses' })).toBeVisible()
+  await page.getByRole('group', { name: /por mes/ }).press('ArrowLeft')
+  await expect(page.locator('.chart-tooltip')).toContainText('en curso')
+  await page.screenshot({ path: testInfo.outputPath('admin-history-desktop.png'), fullPage: true })
+  await page.getByRole('button', { name: 'Todo', exact: true }).click()
+  await expect(visits).toHaveText('430')
+  expect(historyCalls).toBe(1)
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Descargar CSV' }).click()])
+  expect(download.suggestedFilename()).toBe('el-impostor-historico-2026-12-23.csv')
+  const csv = await readFile(await download.path(), 'utf8')
+  expect(csv.trim().split('\r\n')).toHaveLength(1 + 400 * 3)
+  expect(csv).not.toContain('Opinión privada')
+  expect(csv).not.toContain('ana@ejemplo.es')
+  await page.setViewportSize({ width: 390, height: 844 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.screenshot({ path: testInfo.outputPath('admin-history-mobile.png') })
+  await page.route('**/admin-panel/api/history', route => route.fulfill({ status: 503, json: { error: 'No disponible' } }))
+  await page.reload()
+  await page.getByRole('button', { name: '1 año' }).click()
+  await expect(page.getByRole('alert')).toContainText('No disponible')
+  await expect(page.locator('.metric')).toHaveCount(0)
 })

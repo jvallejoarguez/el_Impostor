@@ -49,7 +49,7 @@ export function FeedbackProvider({ children }) {
         <p>Solo si aceptas medimos visitas, clics y campañas. El almacenamiento necesario para jugar funciona también al rechazar.</p>
         <p>Estos registros no incluyen nombres, códigos de sala, pistas ni roles. No usamos grabaciones de pantalla ni enviamos esta medición a servicios publicitarios.</p>
         <p>Si envías una opinión, guardamos tu respuesta junto con la fase, categoría, número de jugadores, versión y un identificador de partida, cuando están disponibles. No hace falta dar tu nombre. El correo es opcional y solo sirve para responderte sobre esa opinión. Evita incluir datos personales en el comentario.</p>
-        <p>Los registros se eliminan automáticamente en un máximo de 30 días y las opiniones solo están disponibles en un informe privado. Las partidas se cuentan desde el servidor aunque desactives la medición del navegador.</p>
+        <p>Las opiniones y los identificadores de la medición se eliminan automáticamente en un máximo de 30 días; solo conservamos los totales diarios, que no identifican a nadie. Las opiniones solo están disponibles en un informe privado. Las partidas se cuentan desde el servidor aunque desactives la medición del navegador.</p>
         <p>Medición opcional: <strong>{enabled ? 'activada' : 'desactivada'}</strong>.</p>
         <button className="btn btn--ghost" onClick={() => { setPrivacy(false); window.elImpostorConsent?.open() }}>Cambiar mi decisión</button>
         <p><a href="/privacidad/" target="_blank" rel="noreferrer">Leer la política de privacidad, cookies y almacenamiento</a></p>

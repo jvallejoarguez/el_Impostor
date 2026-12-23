@@ -1,4 +1,4 @@
-import { readEngagementReport } from './Engagement.js'
+import { readEngagementHistory, readEngagementReport } from './Engagement.js'
 
 const SESSION_MS = 8 * 60 * 60 * 1000
 const RATE_MS = 15 * 60 * 1000
@@ -115,7 +115,7 @@ async function clientIp(request, env) {
 export async function handleAdmin(request, env) {
   const path = new URL(request.url).pathname
   const action = path.split('/').at(-1)
-  if (!['login', 'logout', 'session', 'report'].includes(action)) return reply({ error: 'No encontrado.' }, 404)
+  if (!['login', 'logout', 'session', 'report', 'history'].includes(action)) return reply({ error: 'No encontrado.' }, 404)
   if (request.method !== (['login', 'logout'].includes(action) ? 'POST' : 'GET')) return reply({ error: 'Método no permitido.' }, 405)
   if (!env.ADMIN_AUTH) return reply({ error: 'El acceso privado no está configurado.' }, 503)
   if (request.method === 'POST') {
@@ -136,6 +136,11 @@ export async function handleAdmin(request, env) {
     if (!result.ok) return reply({ error: 'La sesión ha caducado. Vuelve a entrar.' }, 401, { 'Set-Cookie': cookie(request, '', 0) })
     if (action === 'logout') return reply({ ok: true }, 200, { 'Set-Cookie': cookie(request, '', 0) })
     if (action === 'session') return reply(await result.json())
+    if (action === 'history') {
+      const history = await readEngagementHistory(env)
+      if (!history.ok) throw new Error('History unavailable')
+      return new Response(history.body, { headers: reply({}).headers })
+    }
     const days = Number(new URL(request.url).searchParams.get('days') || 30)
     if (!Number.isInteger(days) || days < 1 || days > 30) return reply({ error: 'El período debe ser de 1 a 30 días.' }, 400)
     return reply(await readEngagementReport(env, days))

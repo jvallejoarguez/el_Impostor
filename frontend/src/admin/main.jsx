@@ -1,16 +1,21 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { summarizeReport, splitPeriod, weekdayAverages, sourceLabels, errorLabels, feedbackLabels, replyMailto } from './report.js'
+import { summarizeReport, splitPeriod, mergeHistory, groupDaily, reportCsv, weekdayAverages, sourceLabels, errorLabels, feedbackLabels, replyMailto } from './report.js'
 import './styles.css'
 
 const number = value => new Intl.NumberFormat('es-ES').format(value || 0)
-const dayLabel = value => new Date(`${value}T12:00:00Z`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+const dayLabel = value => new Date(`${value}T12:00:00Z`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', timeZone: 'UTC', ...(value.slice(0, 4) === new Date().toISOString().slice(0, 4) ? {} : { year: 'numeric' }) })
+const monthLabel = value => new Date(`${value}T12:00:00Z`).toLocaleDateString('es-ES', { month: 'short', year: '2-digit', timeZone: 'UTC' })
 const stamp = value => new Date(value).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short', timeZone: 'UTC' })
 async function api(path, options = {}) {
   const response = await fetch(`/admin-panel/api/${path}`, { credentials: 'same-origin', cache: 'no-store', ...options })
   const data = await response.json().catch(() => ({}))
   if (!response.ok) throw Object.assign(new Error(data.error || 'No se han podido cargar los datos.'), { status: response.status })
   return data
+}
+async function loadReport(withHistory, signal) {
+  const [report, history] = await Promise.all([api('report?days=30', { signal }), withHistory ? api('history', { signal }) : null])
+  return history ? mergeHistory(report, history) : report
 }
 
 // Same mark as the game's home screen (components/primitives.jsx), kept local so the panel stays light.
@@ -101,32 +106,39 @@ const chartViews = {
   traffic: { label: 'Visitas', series: [['visit', 'Visitas'], ['page_view', 'Páginas vistas']] },
 }
 
+const trendUnits = {
+  day: { title: 'Actividad diaria', note: 'UTC · El último día está en curso', label: dayLabel, by: 'por día' },
+  week: { title: 'Actividad por semanas', note: 'UTC · Bloques de siete días que terminan hoy', label: value => `Desde el ${dayLabel(value)}`, tick: dayLabel, by: 'por semana' },
+  month: { title: 'Actividad por meses', note: 'UTC · El último mes está en curso', label: monthLabel, by: 'por mes' },
+}
 function Trend({ daily, initial = 'games' }) {
   const [view, setView] = useState(initial)
   const [active, setActive] = useState(null)
   const { series } = chartViews[view]
-  const max = niceMax(Math.max(0, ...daily.flatMap(row => series.map(([key]) => row[key] || 0))))
-  const hovered = daily[active]
+  const { unit, rows } = useMemo(() => groupDaily(daily), [daily])
+  const { title, note, label: rowLabel, tick = rowLabel, by } = trendUnits[unit]
+  const max = niceMax(Math.max(0, ...rows.flatMap(row => series.map(([key]) => row[key] || 0))))
+  const hovered = rows[active]
   const move = event => {
     const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key]
     if (!step) return
     event.preventDefault()
-    setActive(current => Math.min(daily.length - 1, Math.max(0, (current ?? daily.length) + step)))
+    setActive(current => Math.min(rows.length - 1, Math.max(0, (current ?? rows.length) + step)))
   }
-  return <Panel title="Actividad diaria" note="UTC · El último día está en curso" className="trend-panel"
+  return <Panel title={title} note={note} className="trend-panel"
     action={<div className="segmented" role="group" aria-label="Métrica del gráfico">{Object.entries(chartViews).map(([id, { label }]) =>
       <button key={id} aria-pressed={view === id} onClick={() => setView(id)}>{label}</button>)}</div>}>
     {series.length > 1 && <div className="chart-legend">{series.map(([key, label], i) => <span key={key}><i className={`series-${i}`} />{label}</span>)}</div>}
     <div className="trend">
       <div className="chart-scale" aria-hidden="true">{[4, 3, 2, 1, 0].map(step => <span key={step}>{number(max * step / 4)}</span>)}</div>
-      <div className="chart-bars" tabIndex={0} role="group" aria-label={`${chartViews[view].label} por día. Usa las flechas para recorrer los días; los valores exactos están en Ver detalle diario.`}
+      <div className="chart-bars" tabIndex={0} role="group" aria-label={`${chartViews[view].label} ${by}. Usa las flechas para recorrer las barras; los valores exactos están en Ver detalle diario.`}
         onKeyDown={move} onBlur={() => setActive(null)} onPointerLeave={() => setActive(null)}>
-        {daily.map((row, i) => <div className={`day-column${active === i ? ' is-active' : ''}`} key={row.day} onPointerEnter={() => setActive(i)}>
+        {rows.map((row, i) => <div className={`day-column${active === i ? ' is-active' : ''}`} key={row.day} onPointerEnter={() => setActive(i)}>
           <div className="bar-pair">{series.map(([key], s) => <div key={key} className={`bar series-${series.length === 1 ? 1 : s}`} style={{ height: `${(row[key] || 0) / max * 100}%` }} />)}</div>
-          <span className="day-tick">{i === 0 || i === daily.length - 1 || (i % Math.ceil(daily.length / 4) === 0 && i < daily.length - 3) ? dayLabel(row.day) : ''}</span>
+          <span className="day-tick">{i === 0 || i === rows.length - 1 || (i % Math.ceil(rows.length / 4) === 0 && i < rows.length - Math.min(3, rows.length / 5)) ? tick(row.day) : ''}</span>
         </div>)}
-        {hovered && <div className={`chart-tooltip${active < 3 ? ' edge-start' : active > daily.length - 4 ? ' edge-end' : ''}`} style={{ left: `${(active + .5) / daily.length * 100}%` }} role="status">
-          <span>{dayLabel(hovered.day)}{active === daily.length - 1 ? ' · en curso' : ''}</span>
+        {hovered && <div className={`chart-tooltip${(active + .5) / rows.length < .25 ? ' edge-start' : (active + .5) / rows.length > .75 ? ' edge-end' : ''}`} style={{ left: `${(active + .5) / rows.length * 100}%` }} role="status">
+          <span>{rowLabel(hovered.day)}{active === rows.length - 1 ? ' · en curso' : ''}</span>
           {series.map(([key, label], s) => <div key={key}><i className={`series-${series.length === 1 ? 1 : s}`} /><strong>{number(hovered[key])}</strong>{label}</div>)}
         </div>}
       </div>
@@ -249,7 +261,7 @@ function Feedback({ items, compact = false }) {
 }
 
 const tabs = [['overview', 'Resumen'], ['traffic', 'Tráfico y páginas'], ['games', 'Partidas y errores'], ['feedback', 'Opiniones']]
-const periods = [7, 14, 30]
+const periods = [[7, '7 días'], [14, '14 días'], [30, '30 días'], [90, '90 días'], [365, '1 año'], [Infinity, 'Todo']]
 const sourceLabel = key => key.split(' · ').map((part, i) => i ? part : sourceLabels[part] || part).join(' · ')
 function Dashboard({ onExpired }) {
   const [tab, setTab] = useState('overview')
@@ -260,22 +272,34 @@ function Dashboard({ onExpired }) {
   const [loading, setLoading] = useState(true)
   const [refresh, setRefresh] = useState(0)
   const [loggingOut, setLoggingOut] = useState(false)
+  const [withHistory, setWithHistory] = useState(false) // Fetched only once a long period needs it.
+  const [exporting, setExporting] = useState(false)
+  const long = days > 30
+  const choosePeriod = value => { setDays(value); if (value > 30) setWithHistory(true) }
+  const fail = e => { if (e.status === 401) onExpired('La sesión ha caducado. Vuelve a entrar.'); else setError(e.message) }
   useEffect(() => {
     const controller = new AbortController()
     setLoading(true); setError('')
-    // Read the whole retention window once; periods and comparisons are sliced locally.
-    api('report?days=30', { signal: controller.signal }).then(setReport).catch(e => {
-      if (e.name === 'AbortError') return
-      if (e.status === 401) onExpired('La sesión ha caducado. Vuelve a entrar.')
-      else setError(e.message)
-    }).finally(() => { if (!controller.signal.aborted) setLoading(false) })
+    // Read every available day once; periods and comparisons are sliced locally.
+    loadReport(withHistory, controller.signal).then(setReport).catch(e => { if (e.name !== 'AbortError') fail(e) }).finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
-  }, [refresh])
+  }, [refresh, withHistory])
   const { data, before } = useMemo(() => {
-    if (!report) return {}
+    if (!report || (long && !report.hasHistory)) return {} // Never label 30 days as a longer period.
     const { current, previous } = splitPeriod(report, days)
     return { data: summarizeReport(current, excludeTests), before: previous && summarizeReport(previous, excludeTests) }
   }, [report, days, excludeTests])
+  async function exportCsv() {
+    setExporting(true); setError('')
+    try {
+      const full = report?.hasHistory ? report : await loadReport(true)
+      const url = URL.createObjectURL(new Blob([reportCsv(full)], { type: 'text/csv;charset=utf-8' }))
+      const link = Object.assign(document.createElement('a'), { href: url, download: `el-impostor-historico-${full.generatedAt.slice(0, 10)}.csv` })
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+    } catch (e) { fail(e) }
+    finally { setExporting(false) }
+  }
   async function logout() {
     setLoggingOut(true)
     try { await api('logout', { method: 'POST' }); onExpired('') }
@@ -294,9 +318,9 @@ function Dashboard({ onExpired }) {
       <div className="sidebar-bottom"><span className="private-dot">Acceso privado</span><a href="/">Abrir el juego ↗</a><button onClick={logout} disabled={loggingOut}>{loggingOut ? 'Cerrando…' : 'Cerrar sesión'}</button></div>
     </aside>
     <main className="dashboard-main">
-      <header className="page-heading"><div><p className="eyebrow">Tu comunidad, de cerca</p><h1>{tabs.find(([id]) => id === tab)[1]}</h1><p>{data ? `${dayLabel(data.daily[0].day)} — ${dayLabel(data.daily.at(-1).day)} · UTC${comparison ? ` · Cambios ${comparison}` : ''}` : 'Actividad de El Impostor'}</p></div><button className="refresh-button" onClick={() => setRefresh(value => value + 1)} disabled={loading}>↻ {loading ? 'Cargando…' : 'Actualizar'}</button></header>
+      <header className="page-heading"><div><p className="eyebrow">Tu comunidad, de cerca</p><h1>{tabs.find(([id]) => id === tab)[1]}</h1><p>{data ? `${dayLabel(data.daily[0].day)} — ${dayLabel(data.daily.at(-1).day)} · UTC${comparison ? ` · Cambios ${comparison}` : ''}` : 'Actividad de El Impostor'}</p></div><div className="heading-actions"><button className="refresh-button" onClick={exportCsv} disabled={exporting} title="Todos los contadores guardados, por día. No incluye opiniones.">↓ {exporting ? 'Preparando…' : 'Descargar CSV'}</button><button className="refresh-button" onClick={() => setRefresh(value => value + 1)} disabled={loading}>↻ {loading ? 'Cargando…' : 'Actualizar'}</button></div></header>
       <div className="toolbar">
-        <div className="segmented" role="group" aria-label="Período">{periods.map(value => <button key={value} aria-pressed={days === value} onClick={() => setDays(value)}>{value} días</button>)}</div>
+        <div className="segmented" role="group" aria-label="Período">{periods.map(([value, label]) => <button key={value} aria-pressed={days === value} onClick={() => choosePeriod(value)}>{label}</button>)}</div>
         <label className="check-label"><input type="checkbox" checked={excludeTests} onChange={e => setExcludeTests(e.target.checked)} />Excluir pruebas identificadas</label>
         {data && <span className="today"><span className="live-dot" />Hoy: <strong>{number(today.game_finished)}</strong> partidas terminadas · <strong>{number(today.player_joined)}</strong> entradas a salas</span>}
         {report?.generatedAt && <span className="updated">Actualizado {stamp(report.generatedAt)} UTC</span>}
@@ -304,6 +328,7 @@ function Dashboard({ onExpired }) {
       {error && <div className="error" role="alert">{error} <button onClick={() => setRefresh(value => value + 1)}>Reintentar</button></div>}
       {clockWarning && <p className="notice" role="status">El reloj del servidor y el de este dispositivo no coinciden. Las fechas del panel siguen el servidor, en UTC.</p>}
       {!data && loading && <div className="loading-state" role="status"><span className="loading-dot" />Consultando la actividad…</div>}
+      {data && long && <p className="notice" role="status">Histórico guardado desde el {dayLabel(report.reports.map(row => row.day).sort()[0])}. Las opiniones y valoraciones se borran a los 30 días: solo aparecen las recientes.</p>}
       {data && <div className={`dashboard-content${loading ? ' is-refreshing' : ''}`} aria-busy={loading}>
         {tab === 'overview' && <>
           <div className="metric-grid">
@@ -342,7 +367,7 @@ function Dashboard({ onExpired }) {
           <p className="footnote">Son totales de actividad, no una cohorte de las mismas partidas.</p>
         </>}
         {tab === 'feedback' && <><Satisfaction ratings={data.ratings} before={before?.ratings} /><Feedback items={data.feedback} /></>}
-        <footer className="dashboard-footer"><span>El Impostor · Panel privado</span><span>Retención máxima: {report.retentionDays} días · Medición de mejor esfuerzo</span></footer>
+        <footer className="dashboard-footer"><span>El Impostor · Panel privado</span><span>Contadores sin caducidad · Opiniones: {report.retentionDays} días · Medición de mejor esfuerzo</span></footer>
       </div>}
     </main>
   </div>
