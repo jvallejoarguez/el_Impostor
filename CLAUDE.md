@@ -83,6 +83,12 @@ el-impostor/
    production also remembers the last room's ID in `localStorage` so reopening the invite in a new tab
    rejoins). The server marks them `connected: true` and re-sends their `ROLE` message. The 20 s
    keepalive is the plain string `ping`, answered by the runtime with `pong` without waking the room.
+5. **Arriving mid-game:** A new player whose JOIN has `canWait: true` gets `WAITING` instead of an
+   error and keeps the socket open, marked only `{ waiting: true }`: no player entry, no seat, no
+   `STATE` or `ROLE`. When the room returns to the lobby the server sends `LOBBY_OPEN` and the client
+   sends JOIN again on the same socket, so a full or deleted room answers with the usual `ERROR`.
+   Results that everyone has left reopen after 20 s if someone is waiting. Without `canWait` (older
+   cached clients) the server still rejects with `game_in_progress`.
 
 ## WebSocket Message Protocol
 
@@ -90,7 +96,7 @@ Client → Server: `{ type, payload }`
 
 | Type           | Payload                          | Notes                        |
 |----------------|----------------------------------|------------------------------|
-| JOIN           | `{ name, code, playerId }`       | First message on connect     |
+| JOIN           | `{ name, code, playerId, canWait? }` | First message on connect; again after LOBBY_OPEN |
 | READY          | `{}`                             | Lobby only                   |
 | UPDATE_RULES   | `{ rules: Partial<Rules> }`      | Owner only, lobby only       |
 | START_GAME     | `{}`                             | Owner only, 3+ players ready |
@@ -109,6 +115,8 @@ Server → Client:
 | STATE     | All        | Full public game state (no secrets)       |
 | ROLE      | Private    | `{ isImpostor, word, hint }`              |
 | ERROR     | Private    | `{ message: string }`                     |
+| WAITING   | Private    | `{}` — newcomer held outside the game     |
+| LOBBY_OPEN | Waiting only | `{}` — back in the lobby: send JOIN again |
 
 ## Sounds
 

@@ -83,6 +83,12 @@ Private statistics live at `/admin-panel/` (separate Vite entry). `worker/src/Ad
    production also remembers the last room's ID in `localStorage` so reopening the invite in a new tab
    rejoins). The server marks them `connected: true` and re-sends their `ROLE` message. The 20 s
    keepalive is the plain string `ping`, answered by the runtime with `pong` without waking the room.
+5. **Arriving mid-game:** A new player whose JOIN has `canWait: true` gets `WAITING` instead of an
+   error and keeps the socket open, marked only `{ waiting: true }`: no player entry, no seat, no
+   `STATE` or `ROLE`. When the room returns to the lobby the server sends `LOBBY_OPEN` and the client
+   sends JOIN again on the same socket, so a full or deleted room answers with the usual `ERROR`.
+   Results that everyone has left reopen after 20 s if someone is waiting. Without `canWait` (older
+   cached clients) the server still rejects with `game_in_progress`.
 
 ## WebSocket Message Protocol
 
@@ -90,7 +96,7 @@ Client → Server: `{ type, payload }`
 
 | Type           | Payload                          | Notes                        |
 |----------------|----------------------------------|------------------------------|
-| JOIN           | `{ name, code, playerId, avatarId? }` | First message on connect; optional avatar ID 0–11 |
+| JOIN           | `{ name, code, playerId, avatarId?, canWait? }` | First message on connect; again after LOBBY_OPEN; optional avatar ID 0–11 |
 | MEASUREMENT_PREFERENCE | `{ enabled: false }` | Withdraw creator campaign attribution for future room events |
 | READY          | `{}`                             | Lobby only                   |
 | UPDATE_RULES   | `{ rules: Partial<Rules> }`      | Owner only, lobby only       |
@@ -111,6 +117,8 @@ Server → Client:
 | STATE     | All        | Full public game state (no secrets)       |
 | ROLE      | Private    | `{ isImpostor, word, hint }`              |
 | ERROR     | Private    | `{ message: string }`                     |
+| WAITING   | Private    | `{}` — newcomer held outside the game     |
+| LOBBY_OPEN | Waiting only | `{}` — back in the lobby: send JOIN again |
 
 ## Sounds
 
