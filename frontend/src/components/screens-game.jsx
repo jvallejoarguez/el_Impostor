@@ -161,11 +161,13 @@ function CircleLayout({ players, activeIdx, words, timeFrac, timerRemaining, bla
   const wrapRef = React.useRef(null);
 
   React.useEffect(() => {
-    if (!wrapRef.current) return;
-    const measure = () => setSize(Math.min(wrapRef.current.clientWidth, wrapRef.current.clientHeight));
+    // The observer can fire once more after unmount, when the ref is already null.
+    const el = wrapRef.current;
+    if (!el) return;
+    const measure = () => setSize(Math.min(el.clientWidth, el.clientHeight));
     measure();
     const ro = new ResizeObserver(measure);
-    ro.observe(wrapRef.current);
+    ro.observe(el);
     return () => ro.disconnect();
   }, []);
 

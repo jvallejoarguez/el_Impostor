@@ -3,6 +3,8 @@ import { test, expect } from '@playwright/test'
 test('a group shares one phone: private reveals, play, reveal impostor and repeat', async ({ page }, testInfo) => {
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
+  // Slow phones paint before React cleans up, so observers still fire after their element is gone.
+  await page.addInitScript(() => { ResizeObserver.prototype.disconnect = () => {} })
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
   await page.getByRole('button', { name: 'Rechazar', exact: true }).click()
