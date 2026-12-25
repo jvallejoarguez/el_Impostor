@@ -9,6 +9,10 @@ import { track } from '../analytics.js'
 import { FeedbackHint } from './feedback.jsx'
 import { StreamerSwitch } from './screens-lobby.jsx'
 import { useStreamerMode } from '../streamerMode.js'
+import { christmasHomeOpen } from '../homeSeason.js'
+
+// A separate chunk, fetched only in season. The game must work without it, so a failed load draws nothing.
+const ChristmasHome = React.lazy(() => import('./christmas-home.jsx').catch(() => ({ default: () => null })))
 
 // Mirrors the crawlable copy in index.html, which React replaces on render.
 const HOME_CATEGORY_LINKS = [['animales', 'animales'], ['comida', 'comida'], ['lugares', 'lugares'], ['futbol', 'fútbol'], ['streamers', 'streamers'], ['creadores-latinoamericanos', 'creadores latinoamericanos']]
@@ -28,8 +32,9 @@ function AppWaitlist() {
 
 function HomeScreen({ mode, error, creating, category, initialName, onCreateRoom, onJoinRoom, onOnePhone, onSubmitName, onBack }) {
   const isMobile = useIsMobile()
+  const [christmas] = React.useState(() => christmasHomeOpen())
   if (mode === 'create') return <CreateNameForm error={error} creating={creating} category={category} initialName={initialName} onSubmitName={onSubmitName} onBack={onBack}/>
-  return <main className="home-page screen-pad">
+  return <main className={`home-page screen-pad ${christmas ? 'home-page--xmas' : ''}`}>
     <header className="club-masthead"><a href="/" className="club-monogram" aria-label="El Impostor, inicio"><img src="/favicon.svg" alt="" width="52" height="52"/></a><a href="/como-jugar/">Reglas</a></header>
     <section className="home-hero" aria-labelledby="home-title">
       <div className="home-intro">
@@ -45,6 +50,7 @@ function HomeScreen({ mode, error, creating, category, initialName, onCreateRoom
       {(seasonalAvatarsOpen() || seasonalAvatarsSoon()) && <p className="home-season"><strong>Edición de Navidad</strong> {seasonalAvatarsOpen() ? 'Avatares de Navidad solo hasta el 1 de enero' : 'Avatares de Navidad del 1 de diciembre al 1 de enero'} y <a href="/juegos-para-navidad/">palabras de Navidad</a> ya disponibles.</p>}
       </div>
     </section>
+    {christmas && <React.Suspense fallback={null}><ChristmasHome/></React.Suspense>}
     <section className="card club-how" aria-labelledby="how-title"><h2 id="how-title">Cómo se juega</h2><ol className="home-steps"><li><strong>Recibe tu palabra.</strong><span>Todos tienen la misma, menos el impostor.</span></li><li><strong>Da una pista.</strong><span>Una palabra por turno, sin decir la palabra secreta.</span></li><li><strong>Votad.</strong><span>Comentad las pistas y votad a quién creéis que es el impostor.</span></li></ol></section>
     <AppWaitlist/>
     <section className="home-about" aria-labelledby="about-title">

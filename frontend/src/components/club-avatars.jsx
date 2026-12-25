@@ -308,6 +308,16 @@ function Portrait({ kind, look }) {
   }
 }
 
+// A character without its round backdrop, for scenery. The snowman's ink hat gets a light rim
+// so it shows on the dark stage. `masked` lends it the impostor's domino mask.
+export function StandingCharacter({ character, className, masked = false }) {
+  return <svg viewBox="0 0 160 160" className={className} aria-hidden="true" focusable="false">
+    {character === 'muñeco' && <path d="M54 58V32Q80 24 106 32V58M40 60Q80 50 120 60" fill="none" stroke="#B9A6FF" strokeWidth="13" strokeLinecap="round" strokeLinejoin="round"/>}
+    <g fill="none" stroke={INK} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round"><Portrait kind={AVATAR_NAMES.indexOf(character)} look={1}/></g>
+    {masked && <g transform="translate(44.8 78.6) scale(1.6)"><path d="M2 7q9-7 20 0q11-7 20 0q0 10-9 10q-6 0-11-5q-5 5-11 5q-9 0-9-10Z" fill={INK}/><circle cx="12" cy="9" r="3.4" fill={WHITE}/><circle cx="32" cy="9" r="3.4" fill={WHITE}/></g>}
+  </svg>
+}
+
 // `preview` draws a character regardless of whether its edition is open (locked picker tiles).
 export function ClubAvatar({ name = '', size = 72, speaking = false, eliminated = false, showCrown = false, character, preview }) {
   const id = useId().replaceAll(':', '')

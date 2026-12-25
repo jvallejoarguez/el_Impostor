@@ -54,7 +54,8 @@ el-impostor/
 ├── frontend/src/
 │   ├── app.jsx                  Main app, screen routing, WS state
 │   ├── components/              Screen components (entry, lobby, game, vote, primitives)
-│   │   └── one-phone.jsx        One-phone mode: deals locally (localGame.js), pass-the-phone reveal, no Worker
+│   │   ├── one-phone.jsx        One-phone mode: deals locally (localGame.js), pass-the-phone reveal, no Worker
+│   │   └── christmas-home.jsx   Home decorations, 25 Dec–2 Jan (homeSeason.js); lazy chunk with christmas.css
 │   ├── ws/useGameSocket.js      WebSocket hook — connects, reconnects, exposes send()
 │   └── audio/soundManager.js   Web Audio synth SFX — call play("win") etc.
 ├── worker/src/

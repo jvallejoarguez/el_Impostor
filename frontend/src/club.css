@@ -31,6 +31,8 @@
 .home-season { margin: 14px auto 0; max-width: 520px; font-size: 14px; line-height: 1.5; text-align: center; }
 .home-season strong { display: inline-block; margin-right: 6px; padding: 2px 10px; border-radius: var(--radius-pill); background: var(--mustard); color: var(--ink); font-weight: 900; }
 .home-season a { color: var(--fg); font-weight: 900; }
+/* Room for the Christmas characters (christmas.css), reserved here so nothing jumps when they load. */
+.home-page--xmas .home-hero { padding-bottom: 84px; }
 .home-app { max-width: 700px; margin: 28px auto 0; padding: 22px 26px; text-align: center; }
 .home-app h2 { font-size: 26px; margin: 0 0 6px; }
 .home-app p { margin: 0 0 14px; line-height: 1.5; }
@@ -63,10 +65,13 @@
   .club-how { padding: 22px 20px 6px; }
 }
 @media (max-width: 640px) {
-  .home-page.screen-pad { padding-top: 52px !important; }
+  /* The logo slams in at 2.6x: unclipped, phones widen the page to fit it and stay zoomed out. */
+  .home-page.screen-pad { padding-top: 52px !important; overflow-x: clip; }
+  .home-brand .logo { font-size: min(69.4px, 18.4vw) !important; } /* fits 320px phones; overrides the inline size */
   .club-masthead { padding: 8px 66px 0 10px; }
   .club-monogram img { width: 44px; height: 44px; }
   .home-hero { padding: 26px 0 36px; }
+  .home-page--xmas .home-hero { padding-bottom: 116px; }
   .home-tagline { font-size: 18px; }
   .home-actions { flex-direction: column; max-width: 360px; margin: auto; gap: 14px; }
   .home-actions .btn--primary { font-size: 21px; padding: 17px 24px; }

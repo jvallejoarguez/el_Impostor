@@ -1,0 +1,66 @@
+/* Christmas home, 25 December to 2 January (homeSeason.js). Loaded only with christmas-home.jsx.
+   Everything that moves animates transform or opacity, so it runs on the compositor. */
+
+/* Night sky and snow: portalled to <body>, behind the wallpaper and every control. */
+.xmas-sky { position: fixed; inset: 0 0 auto; height: 100vh; z-index: -1; overflow: hidden; contain: strict; pointer-events: none; background: radial-gradient(120% 80% at 50% -10%, #3F6BF2 0, #3730BE 36%, #22117A 70%, #150745 100%); animation: xmas-in .7s ease both; }
+.xmas-flake { position: absolute; top: -30px; left: var(--x); width: var(--size); height: var(--size); border-radius: 50%; background: #fff; opacity: var(--glow); animation: xmas-fall var(--fall) linear var(--delay) infinite; }
+.xmas-flake--drawn { border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2v20M3.3 7l17.4 10M20.7 7 3.3 17M9 3.5l3 3 3-3M9 20.5l3-3 3 3M3 10.5l4-1-1-4M21 13.5l-4 1 1 4M3 13.5l4 1-1 4M21 10.5l-4-1 1-4' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; }
+@keyframes xmas-in { from { opacity: 0; } }
+/* Two sways per fall, written out so each flake is a single animation: a separate sway wakes the main
+   thread at every turn. */
+@keyframes xmas-fall {
+  6.25% { transform: translate(calc(var(--drift) * 0.7), calc(6.25vh + 3.75px)) rotate(22.5deg); }
+  12.5% { transform: translate(calc(var(--drift) * 1), calc(12.5vh + 7.5px)) rotate(45deg); }
+  18.75% { transform: translate(calc(var(--drift) * 0.7), calc(18.75vh + 11.25px)) rotate(67.5deg); }
+  25% { transform: translate(0, calc(25vh + 15px)) rotate(90deg); }
+  31.25% { transform: translate(calc(var(--drift) * -0.7), calc(31.25vh + 18.75px)) rotate(112.5deg); }
+  37.5% { transform: translate(calc(var(--drift) * -1), calc(37.5vh + 22.5px)) rotate(135deg); }
+  43.75% { transform: translate(calc(var(--drift) * -0.7), calc(43.75vh + 26.25px)) rotate(157.5deg); }
+  50% { transform: translate(0, calc(50vh + 30px)) rotate(180deg); }
+  56.25% { transform: translate(calc(var(--drift) * 0.7), calc(56.25vh + 33.75px)) rotate(202.5deg); }
+  62.5% { transform: translate(calc(var(--drift) * 1), calc(62.5vh + 37.5px)) rotate(225deg); }
+  68.75% { transform: translate(calc(var(--drift) * 0.7), calc(68.75vh + 41.25px)) rotate(247.5deg); }
+  75% { transform: translate(0, calc(75vh + 45px)) rotate(270deg); }
+  81.25% { transform: translate(calc(var(--drift) * -0.7), calc(81.25vh + 48.75px)) rotate(292.5deg); }
+  87.5% { transform: translate(calc(var(--drift) * -1), calc(87.5vh + 52.5px)) rotate(315deg); }
+  93.75% { transform: translate(calc(var(--drift) * -0.7), calc(93.75vh + 56.25px)) rotate(337.5deg); }
+  to { transform: translate(0, calc(100vh + 60px)) rotate(360deg); }
+}
+
+/* String lights under the masthead, behind the logo. Two sets of lit bulbs take turns. */
+.xmas-lights, .xmas-lights::before, .xmas-lights::after { position: absolute; left: 0; right: 0; height: 64px; background-position: 50% 0; background-repeat: repeat-x; pointer-events: none; }
+.xmas-lights { top: 72px; z-index: -1; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='64' viewBox='0 0 240 64'%3E%3Cpath d='M-4 4Q0 8 4 9Q120 43 236 9Q240 8 244 4' fill='none' stroke='%231C0B40' stroke-width='4'/%3E%3Cg transform='translate(24.0 14.2) rotate(12)'%3E%3Cpath d='M0 5C6 5 8 11 6 16C4 21 1 23 0 23C-1 23-4 21-6 16C-8 11-6 5 0 5Z' fill='%238A6A2E' stroke='%231C0B40' stroke-width='3'/%3E%3Cpath d='M-4 0H4V6H-4Z' fill='%231C0B40'/%3E%3C/g%3E%3Cg transform='translate(72.0 23.8) rotate(6)'%3E%3Cpath d='M0 5C6 5 8 11 6 16C4 21 1 23 0 23C-1 23-4 21-6 16C-8 11-6 5 0 5Z' fill='%238C2A5C' stroke='%231C0B40' stroke-width='3'/%3E%3Cpath d='M-4 0H4V6H-4Z' fill='%231C0B40'/%3E%3C/g%3E%3Cg transform='translate(120.0 27.0) rotate(0)'%3E%3Cpath d='M0 5C6 5 8 11 6 16C4 21 1 23 0 23C-1 23-4 21-6 16C-8 11-6 5 0 5Z' fill='%231F7378' stroke='%231C0B40' stroke-width='3'/%3E%3Cpath d='M-4 0H4V6H-4Z' fill='%231C0B40'/%3E%3C/g%3E%3Cg transform='translate(168.0 23.8) rotate(-6)'%3E%3Cpath d='M0 5C6 5 8 11 6 16C4 21 1 23 0 23C-1 23-4 21-6 16C-8 11-6 5 0 5Z' fill='%233A5AA8' stroke='%231C0B40' stroke-width='3'/%3E%3Cpath d='M-4 0H4V6H-4Z' fill='%231C0B40'/%3E%3C/g%3E%3Cg transform='translate(216.0 14.2) rotate(-12)'%3E%3Cpath d='M0 5C6 5 8 11 6 16C4 21 1 23 0 23C-1 23-4 21-6 16C-8 11-6 5 0 5Z' fill='%238C4A80' stroke='%231C0B40' stroke-width='3'/%3E%3Cpath d='M-4 0H4V6H-4Z' fill='%231C0B40'/%3E%3C/g%3E%3C/svg%3E"); animation: xmas-in .7s ease both; }
+.xmas-lights::before, .xmas-lights::after { content: ""; top: 0; animation: xmas-twinkle 1.8s ease-in-out infinite alternate; }
+.xmas-lights::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='64' viewBox='0 0 240 64'%3E%3Cdefs%3E%3CradialGradient id='g0'%3E%3Cstop stop-color='%23FFCF26' stop-opacity='.75'/%3E%3Cstop offset='1' stop-color='%23FFCF26' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='g2'%3E%3Cstop stop-color='%234BE3B8' stop-opacity='.75'/%3E%3Cstop offset='1' stop-color='%234BE3B8' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='g4'%3E%3Cstop stop-color='%23FF8FB0' stop-opacity='.75'/%3E%3Cstop offset='1' stop-color='%23FF8FB0' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cg transform='translate(24.0 14.2) rotate(12)'%3E%3Ccircle cy='14' r='22' fill='url(%23g0)'/%3E%3Cpath d='M0 5C6 5 8 11 6 16C4 21 1 23 0 23C-1 23-4 21-6 16C-8 11-6 5 0 5Z' fill='%23FFCF26' stroke='%231C0B40' stroke-width='3'/%3E%3Cpath d='M-2.500 10Q-3.500 13-2.500 16' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M-4 0H4V6H-4Z' fill='%231C0B40'/%3E%3C/g%3E%3Cg transform='translate(120.0 27.0) rotate(0)'%3E%3Ccircle cy='14' r='22' fill='url(%23g2)'/%3E%3Cpath d='M0 5C6 5 8 11 6 16C4 21 1 23 0 23C-1 23-4 21-6 16C-8 11-6 5 0 5Z' fill='%234BE3B8' stroke='%231C0B40' stroke-width='3'/%3E%3Cpath d='M-2.500 10Q-3.500 13-2.500 16' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M-4 0H4V6H-4Z' fill='%231C0B40'/%3E%3C/g%3E%3Cg transform='translate(216.0 14.2) rotate(-12)'%3E%3Ccircle cy='14' r='22' fill='url(%23g4)'/%3E%3Cpath d='M0 5C6 5 8 11 6 16C4 21 1 23 0 23C-1 23-4 21-6 16C-8 11-6 5 0 5Z' fill='%23FF8FB0' stroke='%231C0B40' stroke-width='3'/%3E%3Cpath d='M-2.500 10Q-3.500 13-2.500 16' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M-4 0H4V6H-4Z' fill='%231C0B40'/%3E%3C/g%3E%3C/svg%3E"); }
+.xmas-lights::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='64' viewBox='0 0 240 64'%3E%3Cdefs%3E%3CradialGradient id='g1'%3E%3Cstop stop-color='%23FF4766' stop-opacity='.75'/%3E%3Cstop offset='1' stop-color='%23FF4766' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='g3'%3E%3Cstop stop-color='%236FB6FF' stop-opacity='.75'/%3E%3Cstop offset='1' stop-color='%236FB6FF' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cg transform='translate(72.0 23.8) rotate(6)'%3E%3Ccircle cy='14' r='22' fill='url(%23g1)'/%3E%3Cpath d='M0 5C6 5 8 11 6 16C4 21 1 23 0 23C-1 23-4 21-6 16C-8 11-6 5 0 5Z' fill='%23FF4766' stroke='%231C0B40' stroke-width='3'/%3E%3Cpath d='M-2.500 10Q-3.500 13-2.500 16' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M-4 0H4V6H-4Z' fill='%231C0B40'/%3E%3C/g%3E%3Cg transform='translate(168.0 23.8) rotate(-6)'%3E%3Ccircle cy='14' r='22' fill='url(%23g3)'/%3E%3Cpath d='M0 5C6 5 8 11 6 16C4 21 1 23 0 23C-1 23-4 21-6 16C-8 11-6 5 0 5Z' fill='%236FB6FF' stroke='%231C0B40' stroke-width='3'/%3E%3Cpath d='M-2.500 10Q-3.500 13-2.500 16' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M-4 0H4V6H-4Z' fill='%231C0B40'/%3E%3C/g%3E%3C/svg%3E"); animation-delay: -1.8s; }
+@keyframes xmas-twinkle { from { opacity: 1; } to { opacity: .12; } }
+
+/* Santa hat hanging off the logo's EL tag. */
+.home-page--xmas .logo-el::before { content: ""; position: absolute; left: -.62em; top: -.66em; width: 1.3em; height: 1.05em; transform: rotate(-16deg); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 104 84'%3E%3Cg stroke='%231C0B40' stroke-width='5' stroke-linejoin='round'%3E%3Cpath d='M82 60C82 32 66 8 42 9C24 10 14 24 14 42C22 34 30 34 33 42C35 48 30 54 28 60Z' fill='%23FF4766'/%3E%3Cpath d='M33 42C38 36 42 32 48 30' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='14' cy='46' r='11' fill='%23fff'/%3E%3Crect x='20' y='56' width='74' height='22' rx='11' fill='%23fff'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; animation: xmas-in .4s ease both; }
+
+/* Snow settled on the main button and the cards: a repeating strip whose cut ends hide under two clumps. */
+.home-page--xmas .home-actions .btn--primary, .home-page--xmas > .card { position: relative; }
+.home-page--xmas .home-actions .btn--primary::before, .home-page--xmas > .card::before { content: ""; position: absolute; left: -8px; right: -8px; top: -14px; height: 26px; padding: 0 16px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='38' height='26' viewBox='0 0 38 26'%3E%3Cpath d='M2 13C2 6 9 2 18 2C28 2 36 6 36 12C36 17 31 18 28 17C26 22 14 26 11 18C6 20 2 18 2 13Z' fill='%23fff' stroke='%231C0B40' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E") 0 0 no-repeat border-box, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='38' height='26' viewBox='0 0 38 26'%3E%3Cpath d='M2 13C2 6 9 2 18 2C28 2 36 6 36 12C36 17 31 18 28 17C26 22 14 26 11 18C6 20 2 18 2 13Z' fill='%23fff' stroke='%231C0B40' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E") 100% 0 no-repeat border-box, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='26' viewBox='0 0 48 26'%3E%3Cpath d='M-4 5C6 5 6 2 14 2C22 2 24 5 30 5C38 5 40 5 52 5V15C44 15 44 23 37 23C30 23 32 16 25 16C19 16 20 20 14 20C8 20 8 15 -4 15Z' fill='%23fff' stroke='%231C0B40' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E") 0 0 repeat-x content-box; pointer-events: none; animation: xmas-in .7s ease both; }
+
+/* Tree, present and snowman standing on the "Cómo se juega" card. */
+.xmas-cast { position: relative; height: 0; pointer-events: none; animation: xmas-in .7s ease both; }
+/* Each drawing leaves a different gap under its feet: the shifts sink them into the snow, which the card paints on top. */
+.xmas-cast svg { position: absolute; bottom: 8px; overflow: visible; }
+.xmas-tree { left: 26px; width: 168px; height: 168px; transform: translateY(11%); }
+.xmas-gift { left: 158px; width: 84px; height: 84px; transform: translateY(7%); }
+.xmas-snowman { right: 34px; width: 148px; height: 148px; }
+
+@media (max-width: 900px) {
+  .xmas-tree { left: 10px; width: 104px; height: 104px; }
+  .xmas-gift { left: 92px; width: 58px; height: 58px; }
+  .xmas-snowman { right: 14px; width: 92px; height: 92px; }
+}
+@media (max-width: 640px) {
+  .xmas-lights { top: 50px; }
+  .xmas-flake:nth-child(n + 35) { display: none; }
+}
+/* Still snow, steady lights. */
+@media (prefers-reduced-motion: reduce) {
+  .xmas-flake { top: var(--rest); animation: none; }
+  .xmas-lights::before, .xmas-lights::after { animation: none; }
+}
