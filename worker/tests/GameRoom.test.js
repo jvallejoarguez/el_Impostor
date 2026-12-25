@@ -32,6 +32,12 @@ async function trio() {
   return game
 }
 
+// A random player opens each round: rotate the seats so they act in turn order.
+function inTurnOrder(room, seats) {
+  const first = room.state.activePlayerIdx
+  return [...seats.slice(first), ...seats.slice(0, first)]
+}
+
 describe('room flow and private roles', () => {
   it('records a single interruption when a started game empties, without changing game timers or exposing metadata', async () => {
     const { room, players, send, ctx } = await trio()
@@ -88,7 +94,7 @@ describe('room flow and private roles', () => {
     await send(rejoined, 'UPDATE_AVATAR', {avatarId:11})
     expect(room.state.players.find(p => p.id === 'Bruno').avatarId).toBe(0)
     await room.alarm(); await room.alarm()
-    for (const [i, ws] of [players[0], rejoined, players[2]].entries()) {
+    for (const [i, ws] of inTurnOrder(room, [players[0], rejoined, players[2]]).entries()) {
       await send(ws, 'SUBMIT_WORD', {word:`Pista${i}`})
     }
     await room.alarm()
@@ -148,7 +154,7 @@ describe('room flow and private roles', () => {
     expect(room.sessions.get('Clara')).toBe(rejoined)
     players[2] = rejoined
     for (let round = 1; round <= 2; round++) {
-      for (const [i, ws] of players.entries()) await send(ws, 'SUBMIT_WORD', {word: `Pista${round}${i}`})
+      for (const [i, ws] of inTurnOrder(room, players).entries()) await send(ws, 'SUBMIT_WORD', {word: `Pista${round}${i}`})
       expect(room.state.phase).toBe('roundReview')
       await room.alarm()
       if (round === 1) {
@@ -184,8 +190,9 @@ describe('room flow and private roles', () => {
     await room.alarm(); await room.alarm()
     const state = room.state
     ctx.storage.setAlarm.mockClear()
-    await send(players[1], 'SUBMIT_WORD', {word:'No es mi turno'})
-    await send(players[0], 'SUBMIT_WORD', {word:'   '})
+    const [active, next] = inTurnOrder(room, players)
+    await send(next, 'SUBMIT_WORD', {word:'No es mi turno'})
+    await send(active, 'SUBMIT_WORD', {word:'   '})
     await send(players[0], 'BETWEEN_VOTE', {choice:'continue'})
     await send(players[0], 'PLAY_AGAIN')
     await send(players[0], 'BACK_TO_LOBBY')
@@ -226,7 +233,7 @@ async function toBetweenRound(game) {
   const { room, players, send } = game
   await send(players[0], 'START_GAME')
   await room.alarm(); await room.alarm()
-  for (const [i, ws] of players.entries()) await send(ws, 'SUBMIT_WORD', { word: `Pista${i}` })
+  for (const [i, ws] of inTurnOrder(room, players).entries()) await send(ws, 'SUBMIT_WORD', { word: `Pista${i}` })
   await room.alarm()
 }
 
@@ -363,11 +370,11 @@ describe('waiting for a game in progress', () => {
     const diego = await arrive(game, 'Diego')
     await room.alarm(); await room.alarm()
     for (const type of ['READY', 'SUBMIT_WORD', 'CAST_VOTE', 'PLAY_AGAIN', 'LEAVE']) await send(diego, type, { word: 'Hola', targetId: 'Ana' })
-    for (const [i, ws] of players.entries()) await send(ws, 'SUBMIT_WORD', { word: `Pista${i}` })
+    for (const [i, ws] of inTurnOrder(room, players).entries()) await send(ws, 'SUBMIT_WORD', { word: `Pista${i}` })
     await room.alarm(); await room.alarm()
     await finish(game)
     expect(room.state.players.map(p => p.id)).toEqual(['Ana', 'Bruno', 'Clara'])
-    expect(room.state.wordHistory.map(w => w.playerId)).toEqual(['Ana', 'Bruno', 'Clara'])
+    expect(room.state.wordHistory.map(w => w.playerId).sort()).toEqual(['Ana', 'Bruno', 'Clara'])
     expect(diego.send.mock.calls).toEqual([[JSON.stringify({ type: 'WAITING', payload: {} })]])
     expect(diego.close).not.toHaveBeenCalled()
 

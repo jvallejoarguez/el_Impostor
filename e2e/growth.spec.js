@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
+import { giveClues } from './clues.js'
 
 const headers = { Authorization: 'Bearer local-browser-test-only-key-32-characters' }
 const report = async request => {
@@ -42,10 +43,7 @@ test('three real players invite, finish, give feedback and repeat; counts surviv
       await page.getByRole('button', { name: 'Estoy listo →' }).click()
     }
     await host.getByRole('button', { name: 'Empezar partida →' }).click()
-    for (const [page, clue] of [[host, 'Sabana'], [guest, 'Melena'], [third, 'Corona']]) {
-      await page.getByLabel('Tu pista').fill(clue, { timeout: 20000 })
-      await page.getByLabel('Tu pista').press('Enter')
-    }
+    await giveClues(pages, ['Sabana', 'Melena', 'Corona'])
     await expect(host.getByRole('button', { name: 'Votar a Ana', exact: true })).toBeVisible({ timeout: 10000 })
     for (const page of pages) {
       await page.getByRole('button', { name: 'Votar a Ana', exact: true }).click()
@@ -67,7 +65,7 @@ test('three real players invite, finish, give feedback and repeat; counts surviv
     await host.getByRole('button', { name: '↻ Otra partida' }).click()
     for (const page of [guest, third]) await page.getByRole('button', { name: 'Estoy listo →' }).click()
     await host.getByRole('button', { name: 'Empezar partida →' }).click()
-    await expect(host.getByLabel('Tu pista')).toBeVisible({ timeout: 20000 })
+    await expect(host.getByText('Ronda 1 de 1')).toBeVisible({ timeout: 20000 })
     const expected = { room_created: 1, group_ready: 1, room_activated: 1, game_started: 2, game_finished: 1, game_repeated: 1 }
     await expect.poll(async () => {
       const data = await report(request)
@@ -80,10 +78,7 @@ test('three real players invite, finish, give feedback and repeat; counts surviv
     expect(stdout).toContain(`Prueba real ${campaign}`)
     expect(stdout).toContain('Partidas terminadas')
     // Complete the repeat to check the guest-to-host action in its real result screen.
-    for (const [page, clue] of [[host, 'Una'], [guest, 'Segunda'], [third, 'Partida']]) {
-      await page.getByLabel('Tu pista').fill(clue)
-      await page.getByLabel('Tu pista').press('Enter')
-    }
+    await giveClues(pages, ['Una', 'Segunda', 'Partida'])
     for (const page of pages) {
       await page.getByRole('button', { name: 'Votar a Ana', exact: true }).click()
       await page.getByRole('button', { name: 'Confirmar voto →' }).click()

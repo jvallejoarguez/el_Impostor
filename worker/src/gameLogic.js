@@ -70,6 +70,28 @@ export function firstConnectedPlayerIdx(state) {
   return connectedPlayerIndices(state)[0] ?? 0
 }
 
+// Opens a round with a random connected player, so going first (the hardest
+// seat for the impostor) is not always the host's. Turns then follow seat order.
+export function startRound(state, round) {
+  const connected = connectedPlayerIndices(state)
+  const starter = connected[Math.floor(Math.random() * connected.length)] ?? 0
+  return { ...state, phase: 'playing', currentRound: round, roundStarterIdx: starter, activePlayerIdx: starter }
+}
+
+// Next connected seat after the active one, wrapping around the table until it
+// is back at whoever opened the round. Undefined means everyone has had a turn.
+// Rounds already running when this shipped have no starter: they began at seat 0.
+function nextTurnIdx(state) {
+  const seats = state.players.length
+  const starter = state.roundStarterIdx ?? 0
+  for (let step = 1; step < seats; step++) {
+    const idx = (state.activePlayerIdx + step) % seats
+    if (idx === starter) return undefined
+    if (state.players[idx].connected !== false) return idx
+  }
+  return undefined
+}
+
 function sanitizeRules(state, patch = {}) {
   const next = {}
   const connectedCount = state.players.filter(p => p.connected !== false).length
@@ -153,6 +175,7 @@ export function applyStartGame(state, wordPair) {
     secretWord: wordPair.word,
     hint: wordPair.hint,
     activePlayerIdx: null,
+    roundStarterIdx: null,
     currentRound: null,
     wordHistory: [],
     votes: {},
@@ -173,7 +196,7 @@ export function applySubmitWord(state, { playerId, word }) {
   const newHistory = [...state.wordHistory, { playerId, word, round: state.currentRound }]
   // Search from the active seat, not its position among connected players:
   // a disconnected active player must not end the round for everyone after them.
-  const nextActiveIdx = connectedPlayerIndices(state).find(idx => idx > state.activePlayerIdx)
+  const nextActiveIdx = nextTurnIdx(state)
   const roundComplete = nextActiveIdx === undefined
 
   if (!roundComplete) {
@@ -221,10 +244,7 @@ export function settleBetweenRound(state, votes = state.betweenRoundVotes, timed
 
   if (continues >= majority || (timedOut && continues > voteNow)) {
     return {
-      ...state,
-      phase: 'playing',
-      currentRound: state.currentRound + 1,
-      activePlayerIdx: firstConnectedPlayerIdx(state),
+      ...startRound(state, state.currentRound + 1),
       betweenRoundVotes: { continue: [], vote: [] },
     }
   }

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { giveClues } from './clues.js'
 
 async function enter(page, url, name) {
   await page.goto(url)
@@ -26,7 +27,7 @@ test('a fourth player who arrives mid-game waits and enters the lobby on their o
       await page.getByRole('button', { name: 'Estoy listo →' }).click()
     }
     await host.getByRole('button', { name: 'Empezar partida →' }).click()
-    await expect(host.getByLabel('Tu pista')).toBeVisible({ timeout: 20000 })
+    await expect(host.getByText('Ronda 1 de 1')).toBeVisible({ timeout: 20000 })
 
     await enter(fourth, url, 'Diego')
     await expect(waiting(fourth)).toBeVisible()
@@ -40,10 +41,7 @@ test('a fourth player who arrives mid-game waits and enters the lobby on their o
     await fifth.getByRole('button', { name: 'Cancelar espera' }).click()
     await expect(fifth.getByRole('button', { name: 'Crear sala', exact: false })).toBeVisible()
 
-    for (const [page, clue] of [[host, 'Sabana'], [guest, 'Melena'], [third, 'Corona']]) {
-      await page.getByLabel('Tu pista').fill(clue, { timeout: 20000 })
-      await page.getByLabel('Tu pista').press('Enter')
-    }
+    await giveClues(group, ['Sabana', 'Melena', 'Corona'])
     for (const page of group) {
       await page.getByRole('button', { name: 'Votar a Ana', exact: true }).click({ timeout: 10000 })
       await page.getByRole('button', { name: 'Confirmar voto →' }).click()

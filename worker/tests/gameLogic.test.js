@@ -1,9 +1,9 @@
 // worker/tests/gameLogic.test.js
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import {
   applyJoin, applyReady, applyUpdateRules, applyStartGame,
   applySubmitWord, applyBetweenVote, applyCastVote,
-  applyConfirmVote, computeResult, WORD_CATEGORY_IDS,
+  applyConfirmVote, computeResult, startRound, WORD_CATEGORY_IDS,
 } from '../src/gameLogic.js'
 import words from '../src/words.json'
 import { WORD_CATEGORIES as FRONTEND_WORD_CATEGORIES } from '../../frontend/src/wordCategories.js'
@@ -324,6 +324,52 @@ describe('applySubmitWord', () => {
 })
 
 // ────────────────────────────────────────────────────────────────
+// startRound
+// ────────────────────────────────────────────────────────────────
+describe('startRound', () => {
+  afterEach(() => vi.restoreAllMocks())
+  const seated = (offline = []) => makeState({
+    players: ['p1', 'p2', 'p3', 'p4'].map(id => makePlayer(id, id, { connected: !offline.includes(id) })),
+  })
+  const starts = (state, random) => {
+    vi.spyOn(Math, 'random').mockReturnValue(random)
+    return startRound(state, 1)
+  }
+  // Plays the open round to its end and returns who spoke, in order.
+  const speakers = state => {
+    while (state.phase === 'playing') {
+      state = applySubmitWord(state, { playerId: state.players[state.activePlayerIdx].id, word: 'pista' })
+    }
+    expect(state.phase).toBe('roundReview')
+    return state.wordHistory.map(entry => entry.playerId)
+  }
+
+  it('can open with any connected player and never with one who left', () => {
+    expect([0, 0.25, 0.5, 0.75].map(r => starts(seated(), r).activePlayerIdx)).toEqual([0, 1, 2, 3])
+    expect([0, 0.34, 0.99].map(r => starts(seated(['p1']), r).activePlayerIdx)).toEqual([1, 2, 3])
+  })
+
+  it('goes round the table so everyone speaks exactly once', () => {
+    expect(speakers(starts(seated(), 0.5))).toEqual(['p3', 'p4', 'p1', 'p2'])
+    expect(speakers(starts(seated(), 0.99))).toEqual(['p4', 'p1', 'p2', 'p3'])
+    expect(speakers(starts(seated(['p1']), 0.99))).toEqual(['p4', 'p2', 'p3'])
+  })
+
+  it('ends the round once even if whoever opened it disconnects or comes back', () => {
+    let state = starts(seated(), 0.5)
+    state = applySubmitWord(state, { playerId: 'p3', word: 'pista' })
+    const offline = { ...state, players: state.players.map(p => p.id === 'p3' ? { ...p, connected: false } : p) }
+    expect(speakers(offline)).toEqual(['p3', 'p4', 'p1', 'p2'])
+    expect(speakers(state)).toEqual(['p3', 'p4', 'p1', 'p2'])
+  })
+
+  it('finishes rounds that were already running without a recorded starter', () => {
+    const { roundStarterIdx, ...running } = { ...seated(['p1']), phase: 'playing', currentRound: 1, activePlayerIdx: 1 }
+    expect(speakers(running)).toEqual(['p2', 'p3', 'p4'])
+  })
+})
+
+// ────────────────────────────────────────────────────────────────
 // applyBetweenVote
 // ────────────────────────────────────────────────────────────────
 describe('applyBetweenVote', () => {
@@ -351,7 +397,8 @@ describe('applyBetweenVote', () => {
     state = applyBetweenVote(state, { playerId: 'p2', choice: 'continue' })
     expect(state.phase).toBe('playing')
     expect(state.currentRound).toBe(2)
-    expect(state.activePlayerIdx).toBe(0)
+    expect(state.players[state.activePlayerIdx]).toBeTruthy()
+    expect(state.roundStarterIdx).toBe(state.activePlayerIdx)
     expect(state.betweenRoundVotes).toEqual({ continue: [], vote: [] })
   })
 

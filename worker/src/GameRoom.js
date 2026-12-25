@@ -2,7 +2,7 @@
 import {
   applyJoin, applyReady, applyUpdateRules, applyUpdateAvatar, applyStartGame,
   applySubmitWord, applyBetweenVote, applyCastVote,
-  applyConfirmVote, computeResult, firstConnectedPlayerIdx, normalizeCategories, settleBetweenRound, cleanCustomWords,
+  applyConfirmVote, computeResult, firstConnectedPlayerIdx, normalizeCategories, settleBetweenRound, cleanCustomWords, startRound,
 } from './gameLogic.js'
 import words from './words.json'
 import { recordRoomEvent } from './Engagement.js'
@@ -31,6 +31,7 @@ const INITIAL_STATE = (code, category = 'all') => ({
   secretWord: null,
   hint: null,
   activePlayerIdx: null,
+  roundStarterIdx: null,
   currentRound: null,
   wordHistory: [],
   votes: {},
@@ -286,13 +287,7 @@ export class GameRoom {
       case 'roleReveal': {
         // Reveal finished → start first turn
         const firstTurnEnd = Date.now() + this.state.rules.turnTime * 1000
-        this.state = {
-          ...this.state,
-          phase: 'playing',
-          activePlayerIdx: firstConnectedPlayerIdx(this.state),
-          currentRound: 1,
-          timerEnd: firstTurnEnd,
-        }
+        this.state = { ...startRound(this.state, 1), timerEnd: firstTurnEnd }
         this._broadcast()
         await this.ctx.storage.setAlarm(firstTurnEnd)
         break
