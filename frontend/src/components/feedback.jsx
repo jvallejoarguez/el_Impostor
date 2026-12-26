@@ -8,6 +8,8 @@ import { measurementEnabled, track } from '../analytics.js'
 const FeedbackContext = createContext(null)
 export const useFeedback = () => useContext(FeedbackContext)
 const topics = { connection: 'Conexión', rules: 'Reglas', words: 'Palabras', pace: 'Ritmo', missing_players: 'Faltaban jugadores', just_looking: 'Solo estaba mirando', other: 'Otra cosa' }
+// One-tap reasons after a lukewarm or bad rating, stored with the same topics as the form.
+const reasons = { pace: 'Se hizo larga', words: 'Las palabras', rules: 'No se entendía', connection: 'La conexión', other: 'Otra cosa' }
 const ratings = [['good', '😍 Bien'], ['okay', '😐 Regular'], ['bad', '😕 Mal']]
 
 export function FeedbackProvider({ children }) {
@@ -27,8 +29,8 @@ export function FeedbackProvider({ children }) {
     setExitContext(null)
     track('feedback_opened', details)
   }, [context])
-  // A rating is one tap: it is sent as it is, and the form stays optional for whoever wants to add more.
-  const rate = useCallback(rating => submitFeedback({ id: crypto.randomUUID(), kind: 'rating', rating, topic: '', comment: '', email: '', context: cleanContext({ ...context, version: APP_VERSION }) }), [context])
+  // A rating is one tap: it is sent as it is. Sending it again with the same id only adds the reason.
+  const rate = useCallback((id, rating, topic = '') => submitFeedback({ id, kind: 'rating', rating, topic, comment: '', email: '', context: cleanContext({ ...context, version: APP_VERSION }) }), [context])
   const offerExitSurvey = useCallback(snapshot => {
     if (claimPrompt('exit')) setExitContext(cleanContext(snapshot))
   }, [])
@@ -68,6 +70,9 @@ export function FeedbackHint() {
 export function PostGameRating({ gameId }) {
   const { open, rate } = useFeedback()
   const [stage, setStage] = useState('checking')
+  const [id] = useState(() => crypto.randomUUID())
+  const [rating, setRating] = useState(null)
+  const [reasonFailed, setReasonFailed] = useState(false)
   const checked = useRef(false)
   useEffect(() => {
     if (checked.current) return
@@ -80,9 +85,21 @@ export function PostGameRating({ gameId }) {
     <p>¡Gracias! Valoración enviada.</p>
     <button className="text-button" onClick={() => { setStage('done'); open('idea') }}>Contar algo más</button>
   </section>
+  if (['reason', 'sendingReason'].includes(stage)) {
+    const sendReason = topic => {
+      setStage('sendingReason'); setReasonFailed(false)
+      rate(id, rating, topic).then(() => setStage('sent'), () => { setReasonFailed(true); setStage('reason') })
+    }
+    return <section className="postgame-rating" aria-label="Motivo de la valoración">
+      <p role="status">¡Gracias! ¿Qué mejorarías?</p>
+      <div>{Object.entries(reasons).map(([value, label]) => <button key={value} className="btn btn--ghost btn--sm" disabled={stage === 'sendingReason'} onClick={() => sendReason(value)}>{label}</button>)}</div>
+      {reasonFailed && <p role="alert" className="form-error">No se ha podido enviar el motivo. Puedes reintentarlo.</p>}
+      <button className="text-button" onClick={() => setStage('sent')}>Ahora no</button>
+    </section>
+  }
   if (!['ask', 'sending'].includes(stage)) return null
   // If the one-tap send fails, the form keeps the choice and lets the player retry.
-  const send = value => { setStage('sending'); rate(value).then(() => setStage('sent'), () => { setStage('done'); open('rating', value) }) }
+  const send = value => { setStage('sending'); rate(id, value).then(() => { setRating(value); setStage(value === 'good' ? 'sent' : 'reason') }, () => { setStage('done'); open('rating', value) }) }
   return <section className="postgame-rating" aria-label="Valora la partida">
     <p>¿Qué tal esta partida?</p>
     <div>{ratings.map(([value, label]) => <button key={value} className="btn btn--ghost btn--sm" disabled={stage === 'sending'} onClick={() => send(value)}>{label}</button>)}</div>

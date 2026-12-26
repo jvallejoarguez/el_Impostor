@@ -144,6 +144,18 @@ describe('engagement ingestion and private reports', () => {
     expect(cleanFeedback({ id: crypto.randomUUID(), kind: 'idea', comment: ' ' })).toBeNull()
   })
 
+  it('adds the reason to a one-tap rating once, without counting another opinion', async () => {
+    const { post, report, objects } = setup()
+    const rating = { id: crypto.randomUUID(), kind: 'rating', rating: 'bad', context: { phase: 'results', playerCount: 14 } }
+    for (const extra of [{}, { rating: 'good', topic: 'words' }, { kind: 'idea', topic: 'words' }, { topic: 'pace', context: {} }, { topic: 'connection' }, {}]) {
+      expect((await post('/feedback', { ...rating, ...extra })).status).toBe(200)
+    }
+    const { feedback } = (await report()).reports[0]
+    expect(feedback).toHaveLength(1)
+    expect(feedback[0]).toMatchObject({ rating: 'bad', topic: 'pace', context: { phase: 'results', playerCount: 14 } })
+    expect([...objects.values()][0].values.get('feedbackCount')).toBe(1)
+  })
+
   it('keeps an optional reply email and rejects unsafe or malformed addresses', async () => {
     const { post, report } = setup()
     const id = crypto.randomUUID()

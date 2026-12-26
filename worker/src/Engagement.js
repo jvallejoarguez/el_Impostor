@@ -83,7 +83,14 @@ export class Engagement {
     // Transactions prevent retries or simultaneous votes from double-counting.
     return this.ctx.storage.transaction(async storage => {
       const key = `${isFeedback ? 'feedback' : 'seen'}:${value.id}:${isFeedback ? '' : value.event}`
-      if (await storage.get(key)) return Response.json({ ok: true })
+      const existing = await storage.get(key)
+      if (existing) {
+        // The reason for a one-tap rating arrives later under the same id: add it once, never as another opinion.
+        if (isFeedback && value.topic && !existing.topic && value.kind === 'rating' && existing.kind === 'rating' && value.rating === existing.rating) {
+          await storage.put(key, { ...existing, topic: value.topic })
+        }
+        return Response.json({ ok: true })
+      }
       const usageKey = isFeedback ? 'feedbackCount' : trusted ? 'serverEventCount' : 'eventCount'
       const usage = await storage.get(usageKey) || 0
       if (usage >= (isFeedback ? 500 : MAX_DAILY_EVENTS)) return Response.json({ error: 'Prueba de nuevo mañana.' }, { status: 429 })
