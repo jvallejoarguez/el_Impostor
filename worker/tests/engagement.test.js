@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import worker from '../src/index.js'
-import { Engagement, readEngagementHistory, recordRoomEvent } from '../src/Engagement.js'
+import { Engagement, MAX_DAILY_EVENTS, readEngagementHistory, recordRoomEvent } from '../src/Engagement.js'
 import { cleanFeedback } from '../../shared/engagement.js'
 
 function setup() {
@@ -184,6 +184,35 @@ describe('engagement ingestion and private reports', () => {
     recordRoomEvent({ waitUntil: task => tasks.push(task) }, env, 'game_started', crypto.randomUUID(), { source: 'google' })
     await Promise.all(tasks)
     expect((await report()).reports[0].counters[0]).toMatchObject({ event: 'game_started', count: 1 })
+  })
+
+  it('stops storing events at the daily cap, separately for browsers and the server', async () => {
+    const { post, env, objects } = setup()
+    const warning = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const serverEvent = async () => {
+      const tasks = []
+      recordRoomEvent({ waitUntil: task => tasks.push(task) }, env, 'game_started', crypto.randomUUID(), { source: 'google' })
+      await Promise.all(tasks)
+    }
+    await post('/events', event())
+    const { values } = [...objects.values()][0]
+    values.set('eventCount', MAX_DAILY_EVENTS - 1)
+    expect((await post('/events', event())).status).toBe(200)
+    let before = structuredClone(values)
+    expect((await post('/events', event())).status).toBe(429)
+    expect(values).toEqual(before)
+
+    // A full browser allowance must not silence game counters or opinions.
+    await serverEvent()
+    expect(values.get('serverEventCount')).toBe(1)
+    expect((await post('/feedback', { id: crypto.randomUUID(), kind: 'idea', comment: 'Una idea' })).status).toBe(200)
+
+    values.set('serverEventCount', MAX_DAILY_EVENTS)
+    before = structuredClone(values)
+    await serverEvent()
+    expect(values).toEqual(before)
+    expect(warning).toHaveBeenCalledWith('Engagement event rejected', 'game_started', 429)
+    warning.mockRestore()
   })
 
   it('isolates collector failures from gameplay, including synchronous binding errors', async () => {

@@ -1,6 +1,9 @@
 import { cleanEvent, cleanFeedback } from '../../shared/engagement.js'
 
 export const RETENTION_DAYS = 30
+// Applied separately to browser and server events. Each stored event writes about 3 rows, so both caps together
+// stay near 30,000 of the 100,000 rows/day that the free plan shares with the game rooms.
+export const MAX_DAILY_EVENTS = 5000
 const DAY = 86400000
 const HISTORY = 'history' // Same class, single object: anonymous daily totals kept after the day itself expires.
 export const dayKey = (time = Date.now()) => new Date(time).toISOString().slice(0, 10)
@@ -83,7 +86,7 @@ export class Engagement {
       if (await storage.get(key)) return Response.json({ ok: true })
       const usageKey = isFeedback ? 'feedbackCount' : trusted ? 'serverEventCount' : 'eventCount'
       const usage = await storage.get(usageKey) || 0
-      if (usage >= (isFeedback ? 500 : 20000)) return Response.json({ error: 'Prueba de nuevo mañana.' }, { status: 429 })
+      if (usage >= (isFeedback ? 500 : MAX_DAILY_EVENTS)) return Response.json({ error: 'Prueba de nuevo mañana.' }, { status: 429 })
       if (!await storage.getAlarm()) {
         await storage.put('day', dayKey())
         await storage.setAlarm((Math.floor(Date.now() / DAY) + RETENTION_DAYS) * DAY)
