@@ -1,15 +1,13 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { Sheet } from './sheet.jsx'
 import { claimPrompt, submitFeedback } from '../feedback.js'
-import { cleanContext } from '../../../shared/engagement.js'
+import { cleanContext, needsComment } from '../../../shared/engagement.js'
 import { APP_VERSION } from '../config.js'
 import { measurementEnabled, track } from '../analytics.js'
 
 const FeedbackContext = createContext(null)
 export const useFeedback = () => useContext(FeedbackContext)
 const topics = { connection: 'Conexión', rules: 'Reglas', words: 'Palabras', pace: 'Ritmo', missing_players: 'Faltaban jugadores', just_looking: 'Solo estaba mirando', other: 'Otra cosa' }
-// One-tap reasons after a lukewarm or bad rating, stored with the same topics as the form.
-const reasons = { pace: 'Se hizo larga', words: 'Las palabras', rules: 'No se entendía', connection: 'La conexión', other: 'Otra cosa' }
 const ratings = [['good', '😍 Bien'], ['okay', '😐 Regular'], ['bad', '😕 Mal']]
 
 export function FeedbackProvider({ children }) {
@@ -29,8 +27,8 @@ export function FeedbackProvider({ children }) {
     setExitContext(null)
     track('feedback_opened', details)
   }, [context])
-  // A rating is one tap: it is sent as it is. Sending it again with the same id only adds the reason.
-  const rate = useCallback((id, rating, topic = '') => submitFeedback({ id, kind: 'rating', rating, topic, comment: '', email: '', context: cleanContext({ ...context, version: APP_VERSION }) }), [context])
+  // Only a good rating is one tap; the others go through the form because they need a comment.
+  const rate = useCallback(rating => submitFeedback({ id: crypto.randomUUID(), kind: 'rating', rating, topic: '', comment: '', email: '', context: cleanContext({ ...context, version: APP_VERSION }) }), [context])
   const offerExitSurvey = useCallback(snapshot => {
     if (claimPrompt('exit')) setExitContext(cleanContext(snapshot))
   }, [])
@@ -70,9 +68,6 @@ export function FeedbackHint() {
 export function PostGameRating({ gameId }) {
   const { open, rate } = useFeedback()
   const [stage, setStage] = useState('checking')
-  const [id] = useState(() => crypto.randomUUID())
-  const [rating, setRating] = useState(null)
-  const [reasonFailed, setReasonFailed] = useState(false)
   const checked = useRef(false)
   useEffect(() => {
     if (checked.current) return
@@ -85,25 +80,18 @@ export function PostGameRating({ gameId }) {
     <p>¡Gracias! Valoración enviada.</p>
     <button className="text-button" onClick={() => { setStage('done'); open('idea') }}>Contar algo más</button>
   </section>
-  if (['reason', 'sendingReason'].includes(stage)) {
-    const sendReason = topic => {
-      setStage('sendingReason'); setReasonFailed(false)
-      rate(id, rating, topic).then(() => setStage('sent'), () => { setReasonFailed(true); setStage('reason') })
-    }
-    return <section className="postgame-rating" aria-label="Motivo de la valoración">
-      <p role="status">¡Gracias! ¿Qué mejorarías?</p>
-      <div>{Object.entries(reasons).map(([value, label]) => <button key={value} className="btn btn--ghost btn--sm" disabled={stage === 'sendingReason'} onClick={() => sendReason(value)}>{label}</button>)}</div>
-      {reasonFailed && <p role="alert" className="form-error">No se ha podido enviar el motivo. Puedes reintentarlo.</p>}
-      <button className="text-button" onClick={() => setStage('sent')}>Ahora no</button>
-    </section>
-  }
   if (!['ask', 'sending'].includes(stage)) return null
-  // If the one-tap send fails, the form keeps the choice and lets the player retry.
-  const send = value => { setStage('sending'); rate(id, value).then(() => { setRating(value); setStage(value === 'good' ? 'sent' : 'reason') }, () => { setStage('done'); open('rating', value) }) }
+  const openForm = value => { setStage('done'); open('rating', value) }
+  const send = value => {
+    if (needsComment({ rating: value })) return openForm(value)
+    setStage('sending')
+    // If the one-tap send fails, the form keeps the choice and lets the player retry.
+    rate(value).then(() => setStage('sent'), () => openForm(value))
+  }
   return <section className="postgame-rating" aria-label="Valora la partida">
     <p>¿Qué tal esta partida?</p>
     <div>{ratings.map(([value, label]) => <button key={value} className="btn btn--ghost btn--sm" disabled={stage === 'sending'} onClick={() => send(value)}>{label}</button>)}</div>
-    <p className="helper-text">Un toque y listo: se envía la valoración con el contexto de la partida, sin nombres. <a href="/privacidad/#opiniones" target="_blank" rel="noreferrer">Privacidad</a></p>
+    <p className="helper-text">Si algo no ha ido bien, te pediremos una frase para saber qué mejorar. Se envía con el contexto de la partida, sin nombres. <a href="/privacidad/#opiniones" target="_blank" rel="noreferrer">Privacidad</a></p>
     <button className="text-button" onClick={() => setStage('done')}>Ahora no</button>
   </section>
 }
@@ -126,6 +114,7 @@ function FeedbackForm({ initial, onClose }) {
     catch (err) { setError(err.name === 'AbortError' ? 'La conexión está tardando. Puedes reintentar sin perder tu respuesta.' : err.message); setStatus('idle') }
     finally { clearTimeout(timeout); active.current = null }
   }
+  const commentRequired = needsComment(draft)
   const title = draft.kind === 'rating' ? '¿Qué tal la partida?' : draft.kind === 'exit' ? '¿Qué os ha impedido jugar?' : 'Te leemos'
   return <Sheet title={title} onClose={onClose} className="feedback-sheet">
     {status === 'sent' ? <div role="status" className="feedback-thanks"><p>¡Gracias por contárnoslo!</p><p>{draft.email.trim() ? `Si tenemos novedades, te escribiremos a ${draft.email.trim()}.` : 'Tu respuesta nos ayuda a elegir qué mejorar.'}</p><button className="btn btn--primary" onClick={onClose}>Volver al juego</button></div> : <form onSubmit={submit} className="feedback-form" noValidate>
@@ -134,15 +123,15 @@ function FeedbackForm({ initial, onClose }) {
         {draft.kind === 'rating' && <div className="feedback-ratings" role="group" aria-label="Valoración">{ratings.map(([value, label]) => <button type="button" key={value} className="btn btn--ghost btn--sm" aria-pressed={draft.rating === value} onClick={() => change({ rating: value })}>{label}</button>)}</div>}
         <label htmlFor="feedback-topic">{draft.kind === 'exit' ? 'El motivo principal' : '¿Qué mejorarías? (opcional)'}</label>
         <select id="feedback-topic" value={draft.topic} onChange={e => change({ topic: e.target.value })}><option value="">Elige una opción</option>{Object.entries(topics).filter(([key]) => draft.kind === 'exit' || !['missing_players', 'just_looking'].includes(key)).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
-        <label htmlFor="feedback-comment">{draft.kind === 'idea' ? 'Tu idea' : 'Cuéntanos un poco más'} (opcional)</label>
-        <textarea id="feedback-comment" rows={4} maxLength={1000} value={draft.comment} onChange={e => change({ comment: e.target.value })} placeholder="¿Qué ha pasado o qué te gustaría cambiar?" aria-describedby="feedback-note"/>
+        <label htmlFor="feedback-comment">{draft.kind === 'idea' ? 'Tu idea' : 'Cuéntanos un poco más'} {commentRequired ? '(obligatorio)' : '(opcional)'}</label>
+        <textarea id="feedback-comment" required={commentRequired} rows={4} maxLength={1000} value={draft.comment} onChange={e => change({ comment: e.target.value })} placeholder="¿Qué ha pasado o qué te gustaría cambiar?" aria-describedby="feedback-note"/>
         <label htmlFor="feedback-email">Tu correo, si quieres respuesta (opcional)</label>
         <input id="feedback-email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} maxLength={254} value={draft.email} onChange={e => change({ email: e.target.value })} placeholder="nombre@ejemplo.com" aria-describedby="feedback-email-note"/>
         <p id="feedback-email-note" className="helper-text">Solo lo usaremos para contestarte sobre esta opinión, por ejemplo para avisarte cuando lo hayamos arreglado o añadido. Nada de publicidad.</p>
         <p id="feedback-note" className="helper-text">Al enviar solicitas que jvallejo.dev, creador del juego, reciba y revise tu opinión, el correo si lo escribes y el contexto de esta pantalla. Se conserva hasta 30 días. No incluyas nombres ni otros datos personales en el comentario. <a href="/privacidad/#opiniones" target="_blank" rel="noreferrer">Información de privacidad y derechos</a>.</p>
         {['countdown', 'roleReveal', 'playing', 'roundReview', 'betweenRound', 'voting'].includes(draft.context.phase) && <p className="helper-text">La partida sigue mientras escribes. Puedes cerrar esta ventana y contárnoslo al terminar.</p>}
         {error && <p role="alert" className="form-error">{error}</p>}
-        <button className="btn btn--primary btn--block" disabled={!draft.rating && !draft.topic && !draft.comment.trim()}>{status === 'sending' ? 'Enviando…' : 'Enviar opinión'}</button>
+        <button className="btn btn--primary btn--block" disabled={!draft.comment.trim() && (commentRequired || (!draft.rating && !draft.topic))}>{status === 'sending' ? 'Enviando…' : 'Enviar opinión'}</button>
       </fieldset>
     </form>}
   </Sheet>

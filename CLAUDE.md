@@ -69,7 +69,7 @@ el-impostor/
 
 ## Architecture Rules
 
-1. **Privacy:** `impostorIdx`, `secretWord`, `hint` are NEVER sent in public `STATE` broadcasts.
+1. **Privacy:** `impostorIdx`, `secretWord`, `hint`, `usedWords` (it includes the current word) are NEVER sent in public `STATE` broadcasts.
    They travel only in private `ROLE` WebSocket messages to individual players.
 2. **Server-authoritative:** All game state transitions happen in `GameRoom.js` by calling
    `gameLogic.js` functions. The frontend never mutates game state directly. (One-phone mode is the

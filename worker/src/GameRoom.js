@@ -462,7 +462,7 @@ export class GameRoom {
     const next = applyStartGame(this.state, wordPair)
     if (next.phase !== 'countdown') return // requirements not met
     const countdownEnd = Date.now() + 4000
-    this.state = { ...next, gameId: crypto.randomUUID(), timerEnd: countdownEnd }
+    this.state = { ...next, usedWords: [...(this.state.usedWords || []), wordPair.word], gameId: crypto.randomUUID(), timerEnd: countdownEnd }
     this._broadcast()
     // 4-second countdown then alarm fires → roleReveal
     await this.ctx.storage.setAlarm(countdownEnd)
@@ -544,6 +544,7 @@ export class GameRoom {
       players: this._lobbyPlayers(),
       rules: this.state.rules,
       customWords: this.state.customWords,
+      usedWords: this.state.usedWords,
       engagement: this.state.engagement,
     }
     this._broadcast()
@@ -614,7 +615,15 @@ export class GameRoom {
     // Custom words have no hint; the impostor plays them blind.
     const custom = (this.state?.customWords || []).map(word => ({ word, hint: null }))
     const candidates = custom.length && this.state.rules.customWordsOnly ? custom : [...(pool.length > 0 ? pool : words), ...custom]
-    return candidates[Math.floor(Math.random() * candidates.length)]
+    // Skip words this room has already played. Once they run out, start over without repeating the last one.
+    const unplayed = () => candidates.filter(item => !this.state.usedWords?.includes(item.word))
+    let fresh = unplayed()
+    if (!fresh.length) {
+      this.state.usedWords = this.state.usedWords.slice(-1)
+      fresh = unplayed()
+    }
+    const from = fresh.length ? fresh : candidates
+    return from[Math.floor(Math.random() * from.length)]
   }
 
   // ── Broadcast helpers ────────────────────────────────────
@@ -667,7 +676,7 @@ export class GameRoom {
   }
 
   _publicState() {
-    const { impostorIdx, secretWord, hint, engagement, updatedAt, customWords, ...pub } = this.state
+    const { impostorIdx, secretWord, hint, engagement, updatedAt, customWords, usedWords, ...pub } = this.state
     return pub
   }
 

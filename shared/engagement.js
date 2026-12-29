@@ -57,6 +57,9 @@ export function cleanEmail(value) {
   return email.length <= 254 && /^[a-z0-9._+-]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,63}$/i.test(email) ? email : ''
 }
 
+// A bad experience without an explanation cannot be acted on.
+export const needsComment = ({ kind, rating }) => kind === 'problem' || ['okay', 'bad'].includes(rating)
+
 export function cleanFeedback(input) {
   if (!input || !uuid(input.id) || !FEEDBACK_KINDS.includes(input.kind)) return null
   const rating = ['good', 'okay', 'bad'].includes(input.rating) ? input.rating : null
@@ -65,6 +68,7 @@ export function cleanFeedback(input) {
   const email = cleanEmail(input.email)
   if (input.kind === 'rating' && !rating) return null
   if (!rating && !topic && !comment) return null
+  if (!comment && needsComment({ kind: input.kind, rating })) return null
   if (typeof input.email === 'string' && input.email.trim() && !email) return null
   return { id: input.id, kind: input.kind, rating, topic, comment, ...(email ? { email } : {}), context: cleanContext(input.context) }
 }

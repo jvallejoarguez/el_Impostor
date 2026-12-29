@@ -466,6 +466,31 @@ describe('custom words and big rooms', () => {
     expect(room.state.hint).toBeNull()
   })
 
+  it('does not repeat a word in the room until all have been played, nor twice in a row', async () => {
+    const { room, players, send } = await trio() // 'animales' has 20 words
+    const played = []
+    for (let game = 0; game < 40; game++) {
+      await send(players[1], 'READY')
+      await send(players[2], 'READY')
+      await send(players[0], 'START_GAME')
+      played.push(room.state.secretWord)
+      expect(messages(players[1], 'STATE').at(-1).payload).not.toHaveProperty('usedWords')
+      room.state.phase = 'results'
+      await send(players[0], 'PLAY_AGAIN')
+    }
+    expect(new Set(played.slice(0, 20)).size).toBe(20)
+    expect(new Set(played).size).toBe(20)
+    expect(played.every((word, i) => word !== played[i - 1])).toBe(true)
+  })
+
+  it('keeps dealing when a room only has one custom word', async () => {
+    const { room, players, send } = await trio()
+    await send(players[0], 'SET_CUSTOM_WORDS', { words: ['Hackeo'], only: true })
+    for (let game = 0; game < 3; game++) expect(room._pickWordPair().word).toBe('Hackeo')
+    room.state.usedWords = ['Hackeo']
+    expect(room._pickWordPair().word).toBe('Hackeo')
+  })
+
   it('caps rooms at 16 players', async () => {
     const { room, players, send } = await trio()
     await send(players[0], 'UPDATE_RULES', { rules: { maxPlayers: 40 } })
